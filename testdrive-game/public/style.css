@@ -1,7 +1,8 @@
 html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
 body { display: flex; align-items: center; justify-content: center; font-family: monospace; color: #eee; }
 #screen { position: relative; width: min(100vw, 160vh); aspect-ratio: 16 / 10; }
-#screen canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+#screen canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+#screen canvas.retro { image-rendering: pixelated; }
 .overlay {
   position: absolute; left: 3%; top: 5%; width: 44%; max-height: 90%; overflow: auto; box-sizing: border-box;
   padding: 1.2em 1.4em; background: rgba(8, 12, 30, 0.82); border: 3px solid #ffd400;
@@ -10,7 +11,22 @@ body { display: flex; align-items: center; justify-content: center; font-family:
 .overlay.hidden { display: none; }
 h1 { margin: 0; color: #ffd400; font-size: 2.6em; letter-spacing: 0.08em; text-shadow: 3px 3px 0 #c41e1e; }
 .tag { margin: 0 0 0.8em; color: #9cf; }
-.card { border: 2px solid #c41e1e; padding: 0.4em 0.8em; margin-bottom: 0.8em; background: rgba(196, 30, 30, 0.15); }
+.select { display: flex; align-items: stretch; gap: 0.4em; }
+.select > button {
+  flex: 0 0 auto; width: 2em; font-size: 1.1em; color: #ffd400; background: rgba(255, 212, 0, 0.12);
+  border: 2px solid #ffd400; cursor: pointer;
+}
+.select > button:hover { background: rgba(255, 212, 0, 0.3); }
+.card { flex: 1; border: 2px solid #c41e1e; padding: 0.4em 0.8em; background: rgba(196, 30, 30, 0.15); }
+.count { float: right; color: #888; font-size: 0.8em; }
+.engine { color: #ffb340; font-size: 0.9em; margin-bottom: 0.4em; }
+.stats div { display: flex; align-items: center; gap: 0.6em; font-size: 0.85em; }
+.stats b { width: 6.5em; color: #aaa; font-weight: normal; }
+.bar { flex: 1; height: 0.55em; background: #222; border: 1px solid #444; }
+.bar i { display: block; height: 100%; background: linear-gradient(90deg, #ffd400, #ff4a1a); }
+.card table { margin-top: 0.4em; }
+.blurb { margin: 0.4em 0 0; color: #ccc; font-style: italic; font-size: 0.9em; }
+.hint { margin: 0.3em 0 0.6em; color: #ffd400; text-align: center; font-size: 0.85em; }
 h2 { margin: 0 0 0.2em; color: #ff5a5a; font-size: 1.3em; }
 table { border-collapse: collapse; }
 td { padding: 0.05em 0.8em 0.05em 0; }

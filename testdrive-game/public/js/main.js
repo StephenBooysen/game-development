@@ -1,44 +1,61 @@
 import * as THREE from 'three';
 import { Track } from './track.js';
-import { CARS, MPH, stepSpeed, rpmFor, autoShift } from './physics.js';
-import { World, makeSedan, makeCoupe, placeOnTrack } from './world.js';
+import { CARS, MPH, stepSpeed, rpmFor, autoShift, wheelspin } from './physics.js';
+import { World, makeSedan, makeVehicle, makeCoupe, makeBerlinetta, placeOnTrack, SKY_HORIZON, SUN_DIR } from './world.js';
 import { Dashboard, W, H, MIRROR, fmtTime } from './dashboard.js';
 import { Sound } from './audio.js';
 
-const CAR = CARS[0];
+let carIndex = 0;
+try { carIndex = Math.max(0, CARS.findIndex((c) => c.id === localStorage.getItem('canyonrun.car'))); } catch { /* storage unavailable */ }
+let CAR = CARS[carIndex];
 const LIVES = 5;
 const TRIGGER_MPH = 62;       // radar trap trips above this (posted limit 55)
 const STAGE_LENGTH = 7000;    // metres to the gas station
 
 // ---------- renderer / scene ----------
-const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('gl'), antialias: false });
+const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('gl'), antialias: true });
 renderer.setPixelRatio(1);
-renderer.setSize(W, H, false);
-const SKY = '#3cb6f0';
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+// Render scale: 1 = retro 640x400, 2 = HD 1280x800. Toggle with G.
+let RS = 2;
+try { RS = localStorage.getItem('canyonrun.retro') === '1' ? 1 : 2; } catch { /* storage unavailable */ }
+function applyScale() {
+  renderer.setSize(W * RS, H * RS, false);
+  document.getElementById('gl').classList.toggle('retro', RS === 1);
+}
+applyScale();
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(SKY);
-scene.fog = new THREE.Fog(SKY, 350, 1400);
-scene.add(new THREE.HemisphereLight('#dff4ff', '#7a5a3a', 1.6));
-const sun = new THREE.DirectionalLight('#fff4dc', 2.2);
-sun.position.set(0.5, 1, 0.3);
-scene.add(sun);
+scene.background = new THREE.Color(SKY_HORIZON);
+scene.fog = new THREE.Fog(SKY_HORIZON, 260, 2300);
+scene.add(new THREE.HemisphereLight('#d8ecff', '#8a6a48', 1.5));
+const sun = new THREE.DirectionalLight('#fff0d6', 2.6);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -110, right: 110, top: 110, bottom: -110, near: 1, far: 700 });
+sun.shadow.bias = -0.0004;
+sun.shadow.normalBias = 0.6;
+scene.add(sun, sun.target);
 
-const cam = new THREE.PerspectiveCamera(50, W / H, 0.1, 5000);
+const cam = new THREE.PerspectiveCamera(50, W / H, 0.1, 6000);
 const mirrorCam = new THREE.PerspectiveCamera(16, MIRROR.w / MIRROR.h, 0.5, 2000);
 mirrorCam.projectionMatrix.elements[0] *= -1; // mirror image
 mirrorCam.projectionMatrixInverse.copy(mirrorCam.projectionMatrix).invert();
 
 const world = new World(scene);
-const dash = new Dashboard(document.getElementById('hud'));
+const dash = new Dashboard(document.getElementById('hud'), CAR);
 const sound = new Sound();
 const titleEl = document.getElementById('title');
 
-const showcase = makeCoupe(CAR.color);
-scene.add(showcase);
+const MODELS = { 'rs-coupe': makeCoupe, 'tt-berlinetta': makeBerlinetta };
+const showcases = CARS.map((c) => { const m = MODELS[c.id](c.color); scene.add(m); return m; });
+let showcase = showcases[carIndex];
+let spin = 0; // extra turntable spin when switching cars
 
 const TRAFFIC_COLORS = ['#e8e8e8', '#2a5bd7', '#d8c020', '#2e8b57', '#7a2a2a', '#555555', '#c87533', '#6a4fa0', '#a0a0a0', '#1e3a5f', '#b03030', '#e0d0b0'];
-const traffic = TRAFFIC_COLORS.concat(TRAFFIC_COLORS.slice(0, 2)).map((col) => {
-  const mesh = makeSedan(col);
+const KINDS = ['sedan', 'sedan', 'pickup', 'sedan', 'van', 'sedan', 'pickup'];
+const traffic = TRAFFIC_COLORS.concat(TRAFFIC_COLORS.slice(0, 2)).map((col, i) => {
+  const mesh = makeVehicle(KINDS[i % KINDS.length], col);
   scene.add(mesh);
   return { mesh, s: 0, x: 0, dir: 1, mph: 0, base: 0, active: false };
 });
@@ -48,7 +65,7 @@ scene.add(police.mesh);
 // ---------- game state ----------
 let track, mode = 'title', prevMode = 'play', time = 0;
 const player = { s: 20, x: 1.8, h: 0, mph: 0, gear: 1, steer: 0, rpm: CAR.idle };
-const game = { stage: 1, lives: LIVES, tickets: 0, fines: 0, stageTime: 0, totalTime: 0, auto: false, nextTrap: 0 };
+const game = { odo: 0, stage: 1, lives: LIVES, tickets: 0, fines: 0, stageTime: 0, totalTime: 0, auto: false, nextTrap: 0 };
 let msg = null, crashTimer = 0, crashKind = '', ticket = null, shiftCut = 0, beepTimer = 0, squeal = 0;
 
 const keys = {};
@@ -72,6 +89,27 @@ function startStage(n) {
   dash.clearCrack();
   mode = 'play';
   say(`STAGE ${n}`, 'REACH THE GAS STATION', 3);
+}
+
+function selectCar(i) {
+  carIndex = (i + CARS.length) % CARS.length;
+  CAR = CARS[carIndex];
+  showcase = showcases[carIndex];
+  spin = Math.PI;
+  dash.setCar(CAR);
+  sound.setVoice(CAR.voice);
+  try { localStorage.setItem('canyonrun.car', CAR.id); } catch { /* ignore */ }
+  const bar = (n) => `<span class="bar"><i style="width:${n * 10}%"></i></span>`;
+  document.getElementById('carName').textContent = CAR.name;
+  document.getElementById('carEngine').textContent = CAR.engine;
+  document.getElementById('carBlurb').textContent = CAR.blurb;
+  document.getElementById('carStats').innerHTML =
+    [['POWER', CAR.bars.power], ['TOP SPEED', CAR.bars.speed], ['ACCEL', CAR.bars.accel], ['GRIP', CAR.bars.grip]]
+      .map(([k, v]) => `<div><b>${k}</b>${bar(v)}</div>`).join('');
+  document.getElementById('carSpecs').innerHTML =
+    [['Power', CAR.specs.power], ['0-60', CAR.specs.zeroTo60], ['Top speed', CAR.specs.top], ['Gearbox', CAR.specs.gearbox]]
+      .map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('');
+  document.getElementById('carCount').textContent = `CAR ${carIndex + 1} / ${CARS.length}`;
 }
 
 function newGame() {
@@ -231,7 +269,7 @@ function crash(kind, text) {
 function afterCrash() {
   if (game.lives <= 0) {
     mode = 'gameover';
-    say('GAME OVER', 'PRESS ENTER', 9999);
+    say('GAME OVER', 'PRESS ENTER TO CHOOSE A CAR', 9999);
     return;
   }
   Object.assign(player, { x: 1.8, h: 0, mph: 0, gear: 1, steer: 0 });
@@ -265,7 +303,9 @@ function updatePlayer(dt) {
   }
   const rpm = rpmFor(CAR, p.mph, p.gear);
   const launch = p.mph < 15 && p.gear === 1 && throttle ? 2600 + Math.random() * 300 : 0;
-  p.rpm += (Math.max(rpm, launch, throttle ? 1200 : 0) - p.rpm) * Math.min(1, dt * 12);
+  const spinning = mode === 'play' && wheelspin(CAR, p.mph, p.gear, throttle);
+  const flare = spinning ? Math.min(CAR.limiter, rpm + 900 + Math.random() * 250) : 0; // tyres break loose
+  p.rpm += (Math.max(rpm, launch, flare, throttle ? 1200 : 0) - p.rpm) * Math.min(1, dt * 12);
 
   p.steer += (steerTarget - p.steer) * Math.min(1, dt * (steerTarget ? 5 : 8));
   const v = p.mph * MPH;
@@ -274,10 +314,12 @@ function updatePlayer(dt) {
     // Heading relative to the road: steering turns the car, road curvature pulls it outward.
     const maxCurv = Math.min(0.12, CAR.grip / Math.max(v * v, 1));
     p.h += (p.steer * maxCurv * v - P.curv * v) * dt;
-    p.h -= p.h * 1.6 * Math.min(1, v / 10) * dt;
+    if (spinning) p.h += p.steer * 0.35 * dt; // power oversteer: the tail steps out
+    p.h -= p.h * CAR.assist * Math.min(1, v / 10) * dt;
     p.h = Math.max(-0.5, Math.min(0.5, p.h));
     p.x += v * Math.sin(p.h) * dt;
     squeal = Math.min(1, Math.max(0, (Math.abs(P.curv) * v * v / CAR.grip - 0.8) * 3)) * (v > 15 ? 1 : 0);
+    if (spinning) squeal = Math.max(squeal, 0.8);
   } else {
     squeal = 0;
     p.h *= Math.max(0, 1 - dt * 4);
@@ -325,28 +367,43 @@ function updateCamera() {
   cam.rotateZ(-p.steer * 0.015);
   mirrorCam.position.copy(cam.position).y += 0.12;
   mirrorCam.lookAt(mirrorCam.position.clone().sub(camDir.setY(0)));
+  followSun();
+}
+
+// Keep the shadow-casting sun centred just ahead of the camera.
+function followSun() {
   world.follow(cam.position);
+  const ahead = camDir.clone().setY(0).normalize().multiplyScalar(60);
+  sun.target.position.copy(cam.position).add(ahead);
+  sun.position.copy(sun.target.position).addScaledVector(SUN_DIR, 350);
 }
 
 function updateTitle() {
   const P = track.sample(40);
+  showcases.forEach((m) => { m.visible = m === showcase; });
   placeOnTrack(showcase, track, 40, 1.8, false);
+  spin *= 0.9;
+  showcase.rotation.y += spin;
   const a = time * 0.35;
   cam.position.set(showcase.position.x + Math.cos(a) * 7.5, P.y + 1.9, showcase.position.z + Math.sin(a) * 7.5);
   cam.lookAt(showcase.position.x, P.y + 0.7, showcase.position.z);
-  world.follow(cam.position);
+  camDir.set(-Math.cos(a), 0, -Math.sin(a));
+  followSun();
 }
 
 // ---------- main loop ----------
 function update(dt) {
   time += dt;
   if (msg && time > msg.until) msg = null;
-  showcase.visible = mode === 'title';
+  if (mode !== 'title') showcases.forEach((m) => { m.visible = false; });
+  world.update(time);
   if (mode === 'title') { updateTitle(); return; }
   if (mode === 'paused') return;
 
   if (['play', 'pullover', 'ticket', 'crash'].includes(mode)) game.stageTime += dt;
+  const s0 = player.s;
   updatePlayer(dt);
+  game.odo += Math.max(0, player.s - s0) / 1609.34;
   updateTraffic(dt);
   updatePolice(dt);
   if (mode === 'crash' && (crashTimer -= dt) <= 0) afterCrash();
@@ -368,19 +425,20 @@ function update(dt) {
 
 function render() {
   renderer.setScissorTest(false);
-  renderer.setViewport(0, 0, W, H);
+  renderer.setViewport(0, 0, W * RS, H * RS);
   renderer.render(scene, cam);
   if (mode !== 'title') {
-    const vy = H - MIRROR.y - MIRROR.h; // WebGL viewport origin is bottom-left
+    const vy = (H - MIRROR.y - MIRROR.h) * RS; // WebGL viewport origin is bottom-left
     renderer.setScissorTest(true);
-    renderer.setScissor(MIRROR.x, vy, MIRROR.w, MIRROR.h);
-    renderer.setViewport(MIRROR.x, vy, MIRROR.w, MIRROR.h);
+    renderer.setScissor(MIRROR.x * RS, vy, MIRROR.w * RS, MIRROR.h * RS);
+    renderer.setViewport(MIRROR.x * RS, vy, MIRROR.w * RS, MIRROR.h * RS);
     renderer.render(scene, mirrorCam);
     renderer.setScissorTest(false);
   }
   const progress = track ? Math.min(1, player.s / track.length) : 0;
   dash.draw({
-    mode, time, steer: player.steer, rpm: player.rpm, mph: player.mph, gear: player.gear, auto: game.auto,
+    mode, time, steer: player.steer, odo: game.odo,
+    throttle: mode === 'play' && !!keys.gas, brake: mode === 'play' && !!keys.brake, rpm: player.rpm, mph: player.mph, gear: player.gear, auto: game.auto,
     radar: game.radar || 0, radarFlash: police.state === 'chase' || police.state === 'pullover',
     oilTemp: Math.min(1, 0.35 + player.rpm / 14000), fuel: 1 - progress * 0.7,
     lives: game.lives, tickets: game.tickets, fines: game.fines, stage: game.stage,
@@ -402,9 +460,13 @@ function frame(now) {
 addEventListener('keydown', (e) => {
   if (KEYMAP[e.code]) { keys[KEYMAP[e.code]] = true; e.preventDefault(); }
   if (e.repeat) return;
+  if (mode === 'title' && (e.code === 'ArrowLeft' || e.code === 'KeyA')) selectCar(carIndex - 1);
+  if (mode === 'title' && (e.code === 'ArrowRight' || e.code === 'KeyD')) selectCar(carIndex + 1);
   switch (e.code) {
     case 'Enter':
-      if (mode === 'title' || mode === 'gameover') newGame();
+      e.preventDefault();
+      if (mode === 'title') newGame();
+      else if (mode === 'gameover') showTitle();
       else if (mode === 'stageclear') startStage(game.stage + 1);
       else if (mode === 'ticket') { ticket = null; police.state = 'done'; mode = 'play'; say('DRIVE SAFELY', 'TICKET SIGNED', 2); }
       break;
@@ -422,6 +484,12 @@ addEventListener('keydown', (e) => {
       if (mode === 'paused') mode = prevMode;
       else if (mode !== 'title') { prevMode = mode; mode = 'paused'; }
       break;
+    case 'KeyG':
+      RS = RS === 2 ? 1 : 2;
+      applyScale();
+      try { localStorage.setItem('canyonrun.retro', RS === 1 ? '1' : '0'); } catch { /* ignore */ }
+      if (mode !== 'title') say(RS === 1 ? 'RETRO MODE' : 'HD MODE', '', 1.2);
+      break;
     case 'KeyM':
       sound.setMuted(!sound.muted);
       break;
@@ -430,6 +498,15 @@ addEventListener('keydown', (e) => {
 addEventListener('keyup', (e) => { if (KEYMAP[e.code]) keys[KEYMAP[e.code]] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 document.getElementById('start').addEventListener('click', () => { if (mode === 'title') newGame(); });
+for (const [id, d] of [['prev', -1], ['next', 1]]) {
+  document.getElementById(id).addEventListener('click', (e) => {
+    e.currentTarget.blur(); // keep Enter from re-triggering the button
+    if (mode === 'title') selectCar(carIndex + d);
+  });
+}
+
+selectCar(carIndex);
+spin = 0;
 
 showTitle();
 requestAnimationFrame(frame);

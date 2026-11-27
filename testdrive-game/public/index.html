@@ -16,22 +16,27 @@
     <div id="title" class="overlay">
       <h1>CANYON RUN</h1>
       <p class="tag">A retro cockpit driving game</p>
-      <div class="card">
-        <h2>RS COUPE</h2>
-        <table>
-          <tr><td>Engine</td><td>3.3L turbo flat-six</td></tr>
-          <tr><td>Gearbox</td><td>5-speed manual</td></tr>
-          <tr><td>0&ndash;60</td><td>&asymp; 5.5 sec</td></tr>
-          <tr><td>Top speed</td><td>&asymp; 153 mph</td></tr>
-        </table>
+      <div class="select">
+        <button id="prev" aria-label="Previous car">&#9664;</button>
+        <div class="card">
+          <div class="count" id="carCount"></div>
+          <h2 id="carName"></h2>
+          <div class="engine" id="carEngine"></div>
+          <div class="stats" id="carStats"></div>
+          <table id="carSpecs"></table>
+          <p class="blurb" id="carBlurb"></p>
+        </div>
+        <button id="next" aria-label="Next car">&#9654;</button>
       </div>
-      <p>Race up the canyon to the gas station. Pass slow traffic, don't hit oncoming cars or the rocks,
-        and watch your radar detector &mdash; the speed limit is 55.</p>
+      <p class="hint">&larr; &rarr; CHOOSE YOUR CAR</p>
+      <p>Race up the canyon to the gas station. Dodge traffic and the rocks, and watch your radar
+        detector &mdash; the limit is 55.</p>
       <table class="keys">
         <tr><td>&uarr; / W</td><td>Accelerate</td><td>&larr; &rarr; / A D</td><td>Steer</td></tr>
         <tr><td>&darr; / S</td><td>Brake</td><td>E / Shift</td><td>Shift up</td></tr>
         <tr><td>T</td><td>Auto / manual</td><td>Q / Ctrl</td><td>Shift down</td></tr>
         <tr><td>P</td><td>Pause</td><td>M</td><td>Mute</td></tr>
+        <tr><td>G</td><td>HD / retro</td><td></td><td></td></tr>
       </table>
       <button id="start">PRESS ENTER TO START</button>
     </div>

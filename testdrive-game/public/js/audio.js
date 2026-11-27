@@ -1,6 +1,6 @@
 // Tiny WebAudio synth: flat-six engine drone, siren, tyre squeal, crash and radar beeps.
 export class Sound {
-  constructor() { this.ctx = null; this.muted = false; }
+  constructor() { this.ctx = null; this.muted = false; this.voice = 1.5; }
 
   init() {
     if (this.ctx) { this.ctx.resume(); return; }
@@ -34,6 +34,8 @@ export class Sound {
     this.siren.connect(this.sirenGain); this.sirenGain.connect(this.master); this.siren.start();
   }
 
+  setVoice(pulsesPerRev) { this.voice = pulsesPerRev; }
+
   setMuted(m) {
     this.muted = m;
     if (this.master) this.master.gain.value = m ? 0 : 0.35;
@@ -42,7 +44,7 @@ export class Sound {
   update(rpm, load, siren, squeal, time) {
     if (!this.ctx) return;
     const now = this.ctx.currentTime;
-    const f = (rpm / 60) * 1.5;
+    const f = (rpm / 60) * this.voice;
     this.o1.frequency.setTargetAtTime(f, now, 0.03);
     this.o2.frequency.setTargetAtTime(f / 2, now, 0.03);
     this.eFilter.frequency.setTargetAtTime(250 + rpm * 0.18 * (0.6 + load), now, 0.05);

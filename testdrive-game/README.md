@@ -8,14 +8,14 @@ npm start        # http://localhost:3000  (PORT env var to change)
 npm test
 ```
 
-Drive the RS Coupe up the canyon to the gas station checkpoint. Pass slow traffic, dodge
+Pick a car on the title screen (the forgiving RS Coupe or the brutal, tail-happy TT Berlinetta) and drive it up the canyon to the gas station checkpoint. Pass slow traffic, dodge
 oncoming cars, stay off the rocks and the drop-off, and watch the radar detector: pass a
 parked cruiser above 62 mph and it will chase you down for a speeding ticket.
 
 Controls: arrows/WASD drive, E/Shift shift up, Q/Ctrl shift down, T toggle automatic,
-P pause, M mute, Enter start/continue.
+P pause, M mute, G toggle HD / retro pixel mode, Enter start/continue.
 
 Code: `public/js/physics.js` (engine and gearbox), `track.js` (procedural road),
 `world.js` (Three.js scenery and car models), `dashboard.js` (2D cockpit overlay),
 `audio.js` (WebAudio synth), `main.js` (game loop, traffic, police).
-New cars can be added to the `CARS` array in `physics.js`.
+New cars go in the `CARS` array in `physics.js` (handling, gearing, cockpit theme) plus a model builder in `world.js` registered in `MODELS` in `main.js`.

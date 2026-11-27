@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CARS, stepSpeed, rpmFor, autoShift } from '../public/js/physics.js';
+import { CARS, stepSpeed, rpmFor, autoShift, wheelspin } from '../public/js/physics.js';
 import { Track } from '../public/js/track.js';
 
 const car = CARS[0];
 
-function run(seconds, gearFn) {
+function run(seconds, gearFn, car = CARS[0]) {
   let mph = 0, gear = 1, t = 0;
   const dt = 1 / 60;
   const marks = {};
@@ -33,6 +33,19 @@ test('first gear hits the rev limiter', () => {
   const r = run(15, () => 1);
   assert.ok(r.mph < car.gearTop[0] * car.limiter / car.redline + 0.5, `1st gear speed ${r.mph}`);
   assert.ok(rpmFor(car, r.mph, 1) >= car.redline);
+});
+
+test('berlinetta is much faster but spins its wheels', () => {
+  const b = CARS[1];
+  const fast = run(20, (mph, g) => autoShift(b, mph, g), b);
+  const slow = run(20, (mph, g) => autoShift(car, mph, g));
+  assert.ok(fast.zeroTo60 < slow.zeroTo60 - 1, `0-60 ${fast.zeroTo60} vs ${slow.zeroTo60}`);
+  assert.ok(fast.zeroTo60 > 3 && fast.zeroTo60 < 5, `berlinetta 0-60 ${fast.zeroTo60}`);
+  const top = run(150, (mph, g) => autoShift(b, mph, g), b);
+  assert.ok(top.mph > 185 && top.mph < 205, `berlinetta top ${top.mph}`);
+  assert.ok(wheelspin(b, 30, 1, 1)); // boost hits mid-range
+  assert.ok(!wheelspin(car, 30, 1, 1));
+  assert.ok(b.grip < car.grip);
 });
 
 test('braking stops the car', () => {
