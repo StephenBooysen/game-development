@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Canyon Run</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="importmap">
+    { "imports": { "three": "/vendor/three/three.module.js" } }
+  </script>
+</head>
+<body>
+  <div id="screen">
+    <canvas id="gl" width="640" height="400"></canvas>
+    <canvas id="hud" width="640" height="400"></canvas>
+    <div id="title" class="overlay">
+      <h1>CANYON RUN</h1>
+      <p class="tag">A retro cockpit driving game</p>
+      <div class="card">
+        <h2>RS COUPE</h2>
+        <table>
+          <tr><td>Engine</td><td>3.3L turbo flat-six</td></tr>
+          <tr><td>Gearbox</td><td>5-speed manual</td></tr>
+          <tr><td>0&ndash;60</td><td>&asymp; 5.5 sec</td></tr>
+          <tr><td>Top speed</td><td>&asymp; 153 mph</td></tr>
+        </table>
+      </div>
+      <p>Race up the canyon to the gas station. Pass slow traffic, don't hit oncoming cars or the rocks,
+        and watch your radar detector &mdash; the speed limit is 55.</p>
+      <table class="keys">
+        <tr><td>&uarr; / W</td><td>Accelerate</td><td>&larr; &rarr; / A D</td><td>Steer</td></tr>
+        <tr><td>&darr; / S</td><td>Brake</td><td>E / Shift</td><td>Shift up</td></tr>
+        <tr><td>T</td><td>Auto / manual</td><td>Q / Ctrl</td><td>Shift down</td></tr>
+        <tr><td>P</td><td>Pause</td><td>M</td><td>Mute</td></tr>
+      </table>
+      <button id="start">PRESS ENTER TO START</button>
+    </div>
+  </div>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
