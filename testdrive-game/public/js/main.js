@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Track } from './track.js';
-import { CARS, MPH, stepSpeed, rpmFor, autoShift, wheelspin } from './physics.js';
-import { World, makeSedan, makeVehicle, makeCoupe, makeBerlinetta, placeOnTrack, SKY_HORIZON, SUN_DIR } from './world.js';
+import { CARS, MPH, KMH_PER_MPH, SPEED_LIMIT_KMH, stepSpeed, rpmFor, autoShift, wheelspin } from './physics.js';
+import { World, makeSedan, makeVehicle, makeCoupe, makeBerlinetta, makeMini, placeOnTrack, SKY_HORIZON, SUN_DIR } from './world.js';
 import { Dashboard, W, H, MIRROR, fmtTime } from './dashboard.js';
 import { Sound } from './audio.js';
 
@@ -9,7 +9,7 @@ let carIndex = 0;
 try { carIndex = Math.max(0, CARS.findIndex((c) => c.id === localStorage.getItem('canyonrun.car'))); } catch { /* storage unavailable */ }
 let CAR = CARS[carIndex];
 const LIVES = 5;
-const TRIGGER_MPH = 62;       // radar trap trips above this (posted limit 55)
+const TRIGGER_KMH = 100;      // radar trap trips above this (posted limit 90 km/h)
 const STAGE_LENGTH = 7000;    // metres to the gas station
 
 // ---------- renderer / scene ----------
@@ -47,7 +47,7 @@ const dash = new Dashboard(document.getElementById('hud'), CAR);
 const sound = new Sound();
 const titleEl = document.getElementById('title');
 
-const MODELS = { 'rs-coupe': makeCoupe, 'tt-berlinetta': makeBerlinetta };
+const MODELS = { 'rs-coupe': makeCoupe, 'tt-berlinetta': makeBerlinetta, 'peanut-600': makeMini };
 const showcases = CARS.map((c) => { const m = MODELS[c.id](c.color); scene.add(m); return m; });
 let showcase = showcases[carIndex];
 let spin = 0; // extra turntable spin when switching cars
@@ -107,7 +107,7 @@ function selectCar(i) {
     [['POWER', CAR.bars.power], ['TOP SPEED', CAR.bars.speed], ['ACCEL', CAR.bars.accel], ['GRIP', CAR.bars.grip]]
       .map(([k, v]) => `<div><b>${k}</b>${bar(v)}</div>`).join('');
   document.getElementById('carSpecs').innerHTML =
-    [['Power', CAR.specs.power], ['0-60', CAR.specs.zeroTo60], ['Top speed', CAR.specs.top], ['Gearbox', CAR.specs.gearbox]]
+    [['Power', CAR.specs.power], ['0-100 km/h', CAR.specs.zeroTo100], ['Top speed', CAR.specs.top], ['Gearbox', CAR.specs.gearbox]]
       .map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('');
   document.getElementById('carCount').textContent = `CAR ${carIndex + 1} / ${CARS.length}`;
 }
@@ -122,6 +122,15 @@ function newGame() {
 function showTitle() {
   mode = 'title';
   titleEl.classList.remove('hidden');
+  // clear any in-progress run so nothing carries over to the menu
+  msg = null;
+  ticket = null;
+  squeal = 0;
+  player.mph = 0;
+  player.rpm = CAR.idle;
+  police.state = 'idle';
+  dash.clearCrack();
+  for (const k in keys) keys[k] = false;
   if (!track) { track = new Track(1000 + 7919, STAGE_LENGTH); world.setTrack(track); }
   traffic.forEach((c) => { c.active = false; c.mesh.visible = false; });
   police.mesh.visible = false;
@@ -188,10 +197,10 @@ function updatePolice(dt) {
   switch (p.state) {
     case 'parked':
       if (gap > 2) {
-        if (player.mph > TRIGGER_MPH && mode === 'play') {
+        if (player.mph * KMH_PER_MPH > TRIGGER_KMH && mode === 'play') {
           p.state = 'chase';
-          p.clocked = Math.round(player.mph);
-          say('RADAR TRAP!', `CLOCKED AT ${p.clocked} MPH - POLICE IN PURSUIT`, 3);
+          p.clocked = Math.round(player.mph * KMH_PER_MPH);
+          say('RADAR TRAP!', `CLOCKED AT ${p.clocked} KM/H - POLICE IN PURSUIT`, 3);
         } else p.state = 'passed';
       }
       break;
@@ -225,7 +234,7 @@ function updatePolice(dt) {
         p.mph = 0;
         p.state = 'ticket';
         mode = 'ticket';
-        const fine = 50 + (p.clocked - 55) * 5;
+        const fine = 50 + Math.round((p.clocked - SPEED_LIMIT_KMH) * 3);
         game.tickets++;
         game.fines += fine;
         ticket = {
@@ -397,13 +406,17 @@ function update(dt) {
   if (msg && time > msg.until) msg = null;
   if (mode !== 'title') showcases.forEach((m) => { m.visible = false; });
   world.update(time);
-  if (mode === 'title') { updateTitle(); return; }
+  if (mode === 'title') {
+    updateTitle();
+    sound.update(CAR.idle, 0, false, 0, time); // idle engine, siren off
+    return;
+  }
   if (mode === 'paused') return;
 
   if (['play', 'pullover', 'ticket', 'crash'].includes(mode)) game.stageTime += dt;
   const s0 = player.s;
   updatePlayer(dt);
-  game.odo += Math.max(0, player.s - s0) / 1609.34;
+  game.odo += Math.max(0, player.s - s0) / 1000; // km
   updateTraffic(dt);
   updatePolice(dt);
   if (mode === 'crash' && (crashTimer -= dt) <= 0) afterCrash();
@@ -480,7 +493,10 @@ addEventListener('keydown', (e) => {
       game.auto = !game.auto;
       if (mode !== 'title') say(game.auto ? 'AUTOMATIC' : 'MANUAL', game.auto ? '' : 'E = SHIFT UP   Q = SHIFT DOWN', 1.5);
       break;
-    case 'KeyP': case 'Escape':
+    case 'Escape':
+      if (mode !== 'title') showTitle();
+      break;
+    case 'KeyP':
       if (mode === 'paused') mode = prevMode;
       else if (mode !== 'title') { prevMode = mode; mode = 'paused'; }
       break;

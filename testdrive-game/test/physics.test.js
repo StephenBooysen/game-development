@@ -48,6 +48,21 @@ test('berlinetta is much faster but spins its wheels', () => {
   assert.ok(b.grip < car.grip);
 });
 
+test('peanut 600 never exceeds 60 km/h', () => {
+  const m = CARS.find((c) => c.id === 'peanut-600');
+  let mph = 0, gear = 1, max = 0;
+  for (let i = 0; i < 60 * 120; i++) {
+    gear = autoShift(m, mph, gear);
+    mph = stepSpeed(m, mph, gear, 1, 0, 1 / 60);
+    max = Math.max(max, mph);
+  }
+  const kmh = max * 1.609344;
+  assert.ok(kmh <= 60 && kmh > 55, `peanut top speed ${kmh} km/h`);
+  // even a cheeky downshift-free run in 4th can't beat it
+  assert.ok(stepSpeed(m, 37.2, 4, 1, 0, 1) <= 37.2);
+  assert.ok(m.cockpit.speedMax >= 60);
+});
+
 test('braking stops the car', () => {
   let mph = 100;
   for (let i = 0; i < 600; i++) mph = stepSpeed(car, mph, 3, 0, 1, 1 / 60);

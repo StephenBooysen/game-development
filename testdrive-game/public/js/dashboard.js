@@ -1,4 +1,6 @@
 // Cockpit overlay. Logical coordinates are 640x400; the canvas is drawn at 2x for crisp detail.
+import { KMH_PER_MPH, SPEED_LIMIT_KMH } from './physics.js';
+
 export const W = 640, H = 400, SCALE = 2;
 export const MIRROR = { x: 460, y: 24, w: 140, h: 38 }; // top-left origin, logical pixels
 
@@ -180,14 +182,14 @@ export class Dashboard {
 
     // gauges
     face(c, G.tach, 0, T.tachMax, 1, 0.5, (v) => String(v), this.car.redline / 1000, 'RPM x1000');
-    face(c, G.speedo, 0, T.speedMax, 20, 10, (v) => (v && v % T.speedLabel === 0 ? String(v) : ''), null, 'MPH');
+    face(c, G.speedo, 0, T.speedMax, T.speedMax <= 100 ? 10 : 20, T.speedMax <= 100 ? 5 : 10, (v) => (v && v % T.speedLabel === 0 ? String(v) : ''), null, 'KM/H');
     face(c, G.oilP, 0, 5, 1, 0.5, (v) => String(v), null, 'OIL BAR');
     clockFace(c, G.clock);
     const g = G.oilGas;
     disc(c, g);
-    c.fillStyle = '#eee'; c.font = FONT(6); c.textAlign = 'center';
+    c.fillStyle = T.numerals; c.font = FONT(6); c.textAlign = 'center';
     c.fillText('OIL °', g.x, g.y - 8); c.fillText('FUEL', g.x, g.y + 13);
-    c.strokeStyle = '#eee'; c.lineWidth = 1;
+    c.strokeStyle = T.numerals; c.lineWidth = 1;
     for (let i = 0; i <= 4; i++) {
       tick(c, g, Math.PI * (1.15 + i * 0.175), g.r - 5, g.r - 1);
       tick(c, g, Math.PI * (0.85 - i * 0.175), g.r - 5, g.r - 1);
@@ -296,14 +298,14 @@ export class Dashboard {
 
     // needles
     needle(c, G.tach, Math.min(s.rpm / 1000, T.tachMax + 0.2) / T.tachMax, 0.88);
-    needle(c, G.speedo, Math.min(s.mph, T.speedMax + 5) / T.speedMax, 0.88);
+    needle(c, G.speedo, Math.min(s.mph * KMH_PER_MPH, T.speedMax + 5) / T.speedMax, 0.88);
     needle(c, G.oilP, Math.min(1, s.rpm / 7000) * 0.7 + 0.15, 0.78);
     const g = G.oilGas;
     pointer(c, g, Math.PI * (1.15 + 0.7 * s.oilTemp), g.r * 0.75, '#ff5a1a');
     pointer(c, g, Math.PI * (0.85 - 0.7 * s.fuel), g.r * 0.75, '#ff5a1a');
     const d = new Date(), cl = G.clock;
-    pointer(c, cl, ((d.getHours() % 12) + d.getMinutes() / 60) / 12 * Math.PI * 2 - Math.PI / 2, cl.r * 0.5, '#f2f2f2', 2);
-    pointer(c, cl, (d.getMinutes() / 60) * Math.PI * 2 - Math.PI / 2, cl.r * 0.75, '#f2f2f2', 1.5);
+    pointer(c, cl, ((d.getHours() % 12) + d.getMinutes() / 60) / 12 * Math.PI * 2 - Math.PI / 2, cl.r * 0.5, T.numerals, 2);
+    pointer(c, cl, (d.getMinutes() / 60) * Math.PI * 2 - Math.PI / 2, cl.r * 0.75, T.numerals, 1.5);
     pointer(c, cl, (d.getSeconds() / 60) * Math.PI * 2 - Math.PI / 2, cl.r * 0.8, '#ff5a1a', 0.8);
     for (const k of Object.values(G)) glint(c, k);
 
@@ -335,8 +337,8 @@ export class Dashboard {
     // LCD
     c.fillStyle = '#7cff5a'; c.font = MONO(10); c.textAlign = 'center';
     c.shadowColor = '#7cff5a'; c.shadowBlur = 3;
-    const miles = Math.max(0, s.distLeft / 1609.34).toFixed(2);
-    c.fillText(`STG ${s.stage}  GAS ${miles}MI  ${fmtTime(s.stageTime)}`, 304, 393);
+    const km = Math.max(0, s.distLeft / 1000).toFixed(2);
+    c.fillText(`STG ${s.stage}  GAS ${km}KM  ${fmtTime(s.stageTime)}`, 304, 393);
     c.shadowBlur = 0;
 
     if (s.ticket) drawTicket(c, s.ticket);
@@ -497,7 +499,7 @@ function face(c, g, min, max, major, minor, label, red, unit) {
 }
 function clockFace(c, g) {
   disc(c, g);
-  c.strokeStyle = '#eee';
+  c.strokeStyle = T.numerals;
   for (let i = 0; i < 60; i++) {
     const big = i % 5 === 0;
     c.lineWidth = big ? 1.5 : 0.5;
@@ -552,7 +554,7 @@ function drawTicket(c, t) {
   c.textAlign = 'left'; c.font = FONT(9);
   const rows = [
     ['NAME', t.name], ['PLATE', t.plate], ['VEHICLE', t.vehicle],
-    ['SPEED', `${t.speed} MPH`], ['ZONE', '55 MPH'], ['FINE', `$${t.fine}`],
+    ['SPEED', `${t.speed} KM/H`], ['ZONE', `${SPEED_LIMIT_KMH} KM/H`], ['FINE', `$${t.fine}`],
   ];
   rows.forEach(([k, v], i) => {
     const ry = y + 48 + i * 19;

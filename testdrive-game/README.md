@@ -10,10 +10,10 @@ npm test
 
 Pick a car on the title screen (the forgiving RS Coupe or the brutal, tail-happy TT Berlinetta) and drive it up the canyon to the gas station checkpoint. Pass slow traffic, dodge
 oncoming cars, stay off the rocks and the drop-off, and watch the radar detector: pass a
-parked cruiser above 62 mph and it will chase you down for a speeding ticket.
+parked cruiser above 100 km/h (the limit is 90) and it will chase you down for a speeding ticket.
 
 Controls: arrows/WASD drive, E/Shift shift up, Q/Ctrl shift down, T toggle automatic,
-P pause, M mute, G toggle HD / retro pixel mode, Enter start/continue.
+P pause, Esc main menu, M mute, G toggle HD / retro pixel mode, Enter start/continue.
 
 Code: `public/js/physics.js` (engine and gearbox), `track.js` (procedural road),
 `world.js` (Three.js scenery and car models), `dashboard.js` (2D cockpit overlay),

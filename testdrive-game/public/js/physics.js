@@ -1,5 +1,7 @@
 // Pure vehicle physics (no DOM / Three.js) so it can be unit tested in Node.
-export const MPH = 0.44704; // metres per second in one mph
+export const MPH = 0.44704; // metres per second in one mph (physics runs in mph internally)
+export const KMH_PER_MPH = 1.609344; // everything shown to the player is km/h
+export const SPEED_LIMIT_KMH = 90;
 
 export const CARS = [
   {
@@ -8,7 +10,7 @@ export const CARS = [
     engine: '3.3L TURBO FLAT-SIX',
     blurb: 'Rear-engined classic. Smooth power and forgiving grip - the sensible way up the canyon.',
     color: '#c41e1e',
-    specs: { power: '300 HP', zeroTo60: '≈ 5.5 SEC', top: '≈ 153 MPH', gearbox: '5-SPEED MANUAL' },
+    specs: { power: '300 HP', zeroTo100: '≈ 6.8 SEC', top: '≈ 249 KM/H', gearbox: '5-SPEED MANUAL' },
     bars: { power: 5, speed: 6, accel: 5, grip: 8 },
     gearTop: [45, 72, 102, 132, 162], // mph at redline in each gear
     idle: 900,
@@ -25,7 +27,7 @@ export const CARS = [
     assist: 1.6,     // how quickly the car straightens itself up
     voice: 1.5,      // engine note: firing pulses per crank revolution
     cockpit: {
-      tachMax: 8, speedMax: 180, speedLabel: 20,
+      tachMax: 8, speedMax: 260, speedLabel: 40,
       grain: [54, 12], face: ['#1c1c1c', '#040404'], numerals: '#f4f0e6', needle: '#ff5a1a',
       stitch: 'rgba(150,150,150,0.55)', rimAccent: '#7a1d1d',
       glove: ['#7a5638', '#6b4a30', '#4a3020', '#2a1a10'], sleeve: ['#16202c', '#2e4258', '#121a24'],
@@ -38,7 +40,7 @@ export const CARS = [
     engine: '3.0L TWIN-TURBO V8',
     blurb: 'Mid-engined wedge with a towering wing. Brutal boost, easy wheelspin and a tail that loves to step out.',
     color: '#d10a0a',
-    specs: { power: '470 HP', zeroTo60: '≈ 4.0 SEC', top: '≈ 196 MPH', gearbox: '5-SPEED MANUAL' },
+    specs: { power: '470 HP', zeroTo100: '≈ 5.1 SEC', top: '≈ 315 KM/H', gearbox: '5-SPEED MANUAL' },
     bars: { power: 10, speed: 10, accel: 9, grip: 4 },
     gearTop: [56, 88, 122, 160, 201],
     idle: 1000,
@@ -55,11 +57,41 @@ export const CARS = [
     assist: 0.9,
     voice: 2,
     cockpit: {
-      tachMax: 10, speedMax: 220, speedLabel: 40,
+      tachMax: 10, speedMax: 320, speedLabel: 40,
       grain: [72, 8], face: ['#202020', '#060606'], numerals: '#ffd23a', needle: '#ff2a1a',
       stitch: 'rgba(210,40,30,0.7)', rimAccent: '#c81414',
       glove: ['#d23a2a', '#b02418', '#7a140c', '#3a0a06'], sleeve: ['#1a1a1a', '#3a3a3a', '#101010'],
       race: true,
+    },
+  },
+  {
+    id: 'peanut-600',
+    name: 'PEANUT 600',
+    engine: '0.6L FOUR-CYLINDER (ALLEGEDLY)',
+    blurb: 'Tiny, cheerful and flat out at 60 km/h. Corners like a go-kart and the radar traps just laugh at it.',
+    color: '#1f6b45',
+    specs: { power: '28 HP', zeroTo100: 'NEVER (0-60 IN 19 SEC)', top: '60 KM/H', gearbox: '4-SPEED MANUAL' },
+    bars: { power: 1, speed: 1, accel: 1, grip: 9 },
+    gearTop: [12, 21, 30, 37.2], // 37.2 mph = 59.9 km/h, hard limited in 4th
+    idle: 800,
+    redline: 6000,
+    limiter: 6000,   // limiter at redline: it simply will not go faster
+    torquePeak: 3500,
+    torqueWidth: 3000,
+    accel: 75,
+    traction: 20,
+    drag: 1.5e-4,
+    roll: 0.35,
+    brake: 22,
+    grip: 22,
+    assist: 1.8,
+    voice: 2,
+    cockpit: {
+      tachMax: 7, speedMax: 80, speedLabel: 20,
+      grain: [84, 10], face: ['#efe8d4', '#cbbf9f'], numerals: '#1a1a1a', needle: '#c81010',
+      stitch: 'rgba(230,220,190,0.55)', rimAccent: '#e8e0c8',
+      glove: ['#d8b07a', '#c49a62', '#9a7444', '#5a4224'], sleeve: ['#1e3d2a', '#3f6e4c', '#16301f'],
+      race: false,
     },
   },
 ];

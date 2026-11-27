@@ -495,7 +495,8 @@ export class World {
       c.strokeStyle = '#111'; c.lineWidth = 5; c.strokeRect(6, 6, w - 12, h - 12);
       c.fillStyle = '#111'; c.textAlign = 'center';
       c.font = 'bold 18px sans-serif'; c.fillText('SPEED', w / 2, 34); c.fillText('LIMIT', w / 2, 54);
-      c.font = 'bold 50px sans-serif'; c.fillText('55', w / 2, 108);
+      c.font = 'bold 50px sans-serif'; c.fillText('90', w / 2, 98);
+      c.font = 'bold 13px sans-serif'; c.fillText('km/h', w / 2, 116);
     });
     for (const s of track.signs) addSign(s, 5.0, speedTex, 0.75, 1.0);
 
@@ -513,9 +514,9 @@ export class World {
       c.fillStyle = '#1d5fb0'; c.fillRect(0, 0, w, h);
       c.strokeStyle = '#fff'; c.lineWidth = 4; c.strokeRect(5, 5, w - 10, h - 10);
       c.fillStyle = '#fff'; c.textAlign = 'center'; c.font = 'bold 26px sans-serif';
-      c.fillText('GAS', w / 2, 42); c.font = 'bold 22px sans-serif'; c.fillText('1 MILE', w / 2, 74);
+      c.fillText('GAS', w / 2, 42); c.font = 'bold 22px sans-serif'; c.fillText('1 KM', w / 2, 74);
     });
-    addSign(track.length - 1609, 5.0, gasAheadTex, 1.6, 0.95, 2.4);
+    addSign(track.length - 1000, 5.0, gasAheadTex, 1.6, 0.95, 2.4);
 
     // chevrons on the outside of sharp curves
     const chevTex = signTex(64, 80, (c, w, h) => {
@@ -816,5 +817,37 @@ export function makeBerlinetta(color) {
     g.add(ex);
   }
   addWheels(g, [-0.9, 0.9], [-1.4, 1.42], 0.34);
+  return finish(g);
+}
+
+// Tiny two-box city car with a contrasting white roof (the third selectable car).
+export function makeMini(color) {
+  const S = shared();
+  const g = new THREE.Group();
+  const body = lam(color);
+  const white = lam('#f2f0ea');
+  g.add(new THREE.Mesh(profile([
+    [-1.52, 0.22], [-1.56, 0.5], [-1.46, 0.72], [-0.86, 0.78], [-0.62, 1.24],
+    [1.3, 1.27], [1.5, 0.8], [1.56, 0.46], [1.5, 0.22],
+  ], 1.42), body));
+  g.add(new THREE.Mesh(profile([[-0.78, 0.82], [-0.58, 1.19], [1.26, 1.21], [1.42, 0.84]], 1.46, 0), S.glass));
+  g.add(glassPanel(-0.86, 0.78, -0.62, 1.24, 1.2, S.glass));
+  g.add(glassPanel(1.3, 1.27, 1.5, 0.8, 1.15, S.glass));
+  g.add(box(1.38, 0.07, 1.98, white, 0, 1.3, 0.34)); // white roof
+  const lens = new THREE.CylinderGeometry(0.11, 0.11, 0.06, 16).rotateX(Math.PI / 2);
+  for (const x of [-0.48, 0.48]) {
+    const l = new THREE.Mesh(lens, S.head);
+    l.position.set(x, 0.64, -1.5);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.02, 6, 16), S.chrome);
+    ring.position.set(x, 0.64, -1.52);
+    g.add(l, ring);
+    g.add(box(0.12, 0.26, 0.04, S.tail, x * 1.2, 0.62, 1.55)); // upright tail lights
+    g.add(box(0.1, 0.08, 0.14, S.chrome, x * 1.6, 0.9, -0.62)); // door mirrors
+  }
+  g.add(box(0.62, 0.22, 0.04, S.chrome, 0, 0.52, -1.56)); // grille
+  for (let y = 0.45; y < 0.62; y += 0.05) g.add(box(0.56, 0.015, 0.05, S.trim, 0, y, -1.565));
+  g.add(box(1.46, 0.07, 0.08, S.chrome, 0, 0.32, -1.56), box(1.46, 0.07, 0.08, S.chrome, 0, 0.32, 1.56));
+  g.add(box(0.44, 0.11, 0.02, S.plate, 0, 0.44, 1.57));
+  addWheels(g, [-0.66, 0.66], [-1.0, 1.0], 0.25);
   return finish(g);
 }
