@@ -245,6 +245,7 @@ export class World {
     sky.setAttribute('color', new THREE.Float32BufferAttribute(skyCol, 3));
     const skyMesh = new THREE.Mesh(sky, basic(0xffffff, { vertexColors: true, fog: false, depthWrite: false }));
     skyMesh.renderOrder = -10;
+    this.skyMesh = skyMesh;
     this.backdrop.add(skyMesh);
 
     const sun = new THREE.Sprite(new THREE.SpriteMaterial({
@@ -254,8 +255,10 @@ export class World {
     sun.position.copy(SUN_DIR).multiplyScalar(4200);
     sun.scale.setScalar(900);
     this.backdrop.add(sun);
+    this.sunSprite = sun;
 
     const cloudMat = new THREE.SpriteMaterial({ map: cloudTex(), fog: false, depthWrite: false, transparent: true, opacity: 0.92 });
+    this.cloudMat = cloudMat;
     for (let i = 0; i < 26; i++) {
       const a = hash(i * 9.1) * Math.PI * 2, d = 3300 + hash(i * 3.3) * 900;
       const cl = new THREE.Sprite(cloudMat);
@@ -283,6 +286,20 @@ export class World {
     far.visible = !open || mountains > 0.05;
     far.scale.y = open ? 0.25 + mountains * 0.9 : 1;
     this.groundY = open ? 0 : this.canyonGroundY ?? this.groundY;
+  }
+
+  // Weather: g = how overcast (0 clear .. 1 storm), f = lightning flash brightness.
+  setOvercast(g, f = 0) {
+    const k = 1 - 0.68 * g + f * 0.8;
+    this.skyMesh.material.color.setRGB(k * 0.97, k * 0.99, k);
+    this.sunSprite.material.opacity = Math.max(0, 1 - g * 1.4);
+    this.cloudMat.color.setScalar(Math.min(1.4, 1 - 0.62 * g + f));
+    this.cloudMat.opacity = 0.92 + 0.08 * g;
+    for (const r of this.ridges.children) {
+      r.material.transparent = g > 0.01;
+      r.material.opacity = 1 - 0.85 * g;
+      r.material.color.setScalar(1 - 0.5 * g + f * 0.5);
+    }
   }
 
   follow(pos) {

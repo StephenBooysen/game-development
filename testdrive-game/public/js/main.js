@@ -6,6 +6,8 @@ import { Dashboard, W, H, MIRROR, fmtTime } from './dashboard.js';
 import { Pump, useFuel, roadside, LOW } from './fuel.js';
 import { Sound } from './audio.js';
 import { OpenRoad } from './openroad.js';
+import { Weather, WEATHER_LABEL } from './weather.js';
+import { WIPER_LABEL } from './glass.js';
 
 let carIndex = 0;
 try { carIndex = Math.max(0, CARS.findIndex((c) => c.id === localStorage.getItem('canyonrun.car'))); } catch { /* storage unavailable */ }
@@ -39,7 +41,8 @@ applyScale();
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(SKY_HORIZON);
 scene.fog = new THREE.Fog(SKY_HORIZON, 260, 2300);
-scene.add(new THREE.HemisphereLight('#d8ecff', '#8a6a48', 1.5));
+const hemi = new THREE.HemisphereLight('#d8ecff', '#8a6a48', 1.5);
+scene.add(hemi);
 const sun = new THREE.DirectionalLight('#fff0d6', 2.6);
 sun.castShadow = true;
 sun.shadow.mapSize.set(2048, 2048);
@@ -56,6 +59,7 @@ mirrorCam.projectionMatrixInverse.copy(mirrorCam.projectionMatrix).invert();
 const world = new World(scene);
 const dash = new Dashboard(document.getElementById('hud'), CAR);
 const sound = new Sound();
+const weather = new Weather(scene, world, { sun, hemi }, sound);
 const titleEl = document.getElementById('title');
 const loadingEl = document.getElementById('loading');
 
@@ -92,13 +96,14 @@ function say(text, sub = '', secs = 2.5) { msg = { text, sub, until: time + secs
 
 const open = new OpenRoad({
   scene, cam, mirrorCam, world, sound, dash, say, game, followSun,
-  getCar: () => CAR, isAuto: () => game.auto, placeBody: (pose) => { bodyPose = pose; },
+  getCar: () => CAR, getGrip: () => weather.grip, isAuto: () => game.auto, placeBody: (pose) => { bodyPose = pose; },
 });
 
 // Open-road mode sees much further across real terrain, so it needs a tighter near plane and different fog.
 function setOpen(on) {
   scene.fog.near = on ? 350 : 260;
   scene.fog.far = on ? 1750 : 2300;
+  weather.setBaseFog(scene.fog.near, scene.fog.far);
   cam.near = on ? 0.5 : 0.1;
   cam.updateProjectionMatrix();
   world.setMode(on ? 'open' : 'canyon');
@@ -158,6 +163,9 @@ function selectRoute(i) {
 function newGame() {
   Object.assign(game, { lives: LIVES, tickets: 0, fines: 0, totalTime: 0, stage: 1, fuel: CAR.tank, spent: 0 });
   pump = null; atPump = null;
+  weather.reset();
+  dash.glass.clear();
+  raining = false;
   titleEl.classList.add('hidden');
   sound.init();
   const route = ROUTES[routeIndex].id;
@@ -431,13 +439,14 @@ function updatePlayer(dt) {
   const P = track.sample(p.s);
   if (mode === 'play' || mode === 'stageclear') {
     // Heading relative to the road: steering turns the car, road curvature pulls it outward.
-    const maxCurv = Math.min(0.12, CAR.grip / Math.max(v * v, 1));
+    const grip = CAR.grip * weather.grip; // the wet road has less grip
+    const maxCurv = Math.min(0.12, grip / Math.max(v * v, 1));
     p.h += (p.steer * maxCurv * v - P.curv * v) * dt;
     if (spinning) p.h += p.steer * 0.35 * dt; // power oversteer: the tail steps out
     p.h -= p.h * CAR.assist * Math.min(1, v / 10) * dt;
     p.h = Math.max(-0.5, Math.min(0.5, p.h));
     p.x += v * Math.sin(p.h) * dt;
-    squeal = Math.min(1, Math.max(0, (Math.abs(P.curv) * v * v / CAR.grip - 0.8) * 3)) * (v > 15 ? 1 : 0);
+    squeal = Math.min(1, Math.max(0, (Math.abs(P.curv) * v * v / grip - 0.8) * 3)) * (v > 15 ? 1 : 0);
     if (spinning) squeal = Math.max(squeal, 0.8);
   } else {
     squeal = 0;
@@ -619,6 +628,7 @@ function update(dt) {
   world.update(time);
   if (mode === 'title') {
     updateTitle();
+    updateWeather(dt, false);
     sound.update(CAR.idle, 0, false, 0, time); // idle engine, siren off
     return;
   }
@@ -627,6 +637,28 @@ function update(dt) {
   if (mode === 'open') open.update(dt, keys);
   else updateCanyon(dt);
   applyBody(dt);
+  updateWeather(dt, true);
+}
+
+// ---------- weather ----------
+let raining = false;
+const weatherDir = new THREE.Vector3();
+function updateWeather(dt, active) {
+  const inOpen = mode === 'open';
+  // in the canyon, storms gather over the road ahead; on the open road, ahead of wherever you're pointing
+  const ahead = !inOpen && track ? (d) => track.sample(Math.min(track.total, player.s + d)) : null;
+  weather.update(dt, { pos: cam.position, dir: cam.getWorldDirection(weatherDir), ahead, active });
+  if (!active) { sound.rain(weather.rain * 0.5); return; }
+  const speed = (inOpen ? open.p.mph : player.mph) * MPH;
+  dash.glass.update(dt, weather.rain, speed, weather.sensor, !!CAR.open, (k) => sound.wiper(k));
+  if (!raining && weather.rain > 0.35) {
+    raining = true;
+    if (!msg) say(weather.rain > 0.6 ? 'HEAVY RAIN' : 'RAIN', 'WET ROAD - LESS GRIP IN THE CORNERS', 2.5);
+  } else if (raining && weather.rain < 0.12) raining = false;
+}
+
+function showWeather() {
+  document.getElementById('weatherHint').textContent = `R  WEATHER: ${WEATHER_LABEL[weather.mode]}`;
 }
 
 function updateCanyon(dt) {
@@ -777,6 +809,18 @@ addEventListener('keydown', (e) => {
     case 'KeyM':
       sound.setMuted(!sound.muted);
       break;
+    case 'KeyR': {
+      const w = weather.cycle();
+      showWeather();
+      if (mode !== 'title') say(WEATHER_LABEL[w], w === 'storms' ? 'WATCH FOR DARK CLOUDS ON THE HORIZON' : '', 1.6);
+      break;
+    }
+    case 'KeyV':
+      if (mode !== 'title') {
+        const w = dash.glass.cycle();
+        say(`WIPERS: ${WIPER_LABEL[w]}`, w === 'auto' ? 'RAIN SENSOR CHOOSES THE SPEED' : '', 1.4);
+      }
+      break;
     case 'KeyN':
       if (mode !== 'title') open.toggleMap(); // mini map -> big map -> off
       break;
@@ -800,6 +844,7 @@ for (const [id, d] of [['routePrev', -1], ['routeNext', 1]]) {
 
 selectCar(carIndex);
 selectRoute(routeIndex);
+showWeather();
 spin = 0;
 
 showTitle();

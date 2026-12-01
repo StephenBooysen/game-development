@@ -23,8 +23,14 @@ Police cruisers top out at 140 km/h, so a fast car on an open road can outrun th
 700 m back). If they catch you they ram your back bumper - you lose speed and get knocked off
 line - and the third hit forces you to a stop. Slow down for them yourself and you just get the ticket.
 
+**Weather** - rain storms form ahead of you and drift on the wind: you see the dark cloud and grey rain
+curtain on the horizon, the sky darkens as you close in, then you drive into the downpour - rain streaks past,
+drops bead and run on the windscreen, lightning flashes and thunder rolls. The wet road has about a fifth less
+cornering grip. R cycles PASSING STORMS / NON-STOP RAIN / CLEAR SKIES; V cycles the wipers AUTO (rain sensor) /
+OFF / INTERMITTENT / SLOW / FAST. Code: `weather.js` (storms, rain, sky, lightning), `glass.js` (windscreen drops and wipers).
+
 Controls: arrows/WASD drive (hold brake when stopped to reverse), E/Shift shift up, Q/Ctrl shift down,
-T toggle automatic, N map (open road), P pause, Esc main menu, M mute, G toggle HD / retro pixel mode,
+T toggle automatic, N map (open road), P pause, Esc main menu, M mute, G toggle HD / retro pixel mode, R weather, V wipers,
 Enter start/continue. Up/down on the title screen picks the route.
 
 Code: `public/js/physics.js` (engine and gearbox), `track.js` (procedural road),

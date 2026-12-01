@@ -44,6 +44,49 @@ export class Sound {
     flow.connect(fbp); fbp.connect(fg); fg.connect(this.pumpGain);
     this.pumpGain.connect(this.master);
     this.pumpOsc.start(); flow.start();
+
+    // rain drumming on the roof (a dull roar) and pattering on the glass (a fizz on top)
+    const roar = ctx.createBufferSource(); roar.buffer = this.noise; roar.loop = true;
+    const rlp = ctx.createBiquadFilter(); rlp.type = 'lowpass'; rlp.frequency.value = 900;
+    const fizz = ctx.createBufferSource(); fizz.buffer = this.noise; fizz.loop = true;
+    const fhp = ctx.createBiquadFilter(); fhp.type = 'highpass'; fhp.frequency.value = 3500;
+    const fzg = ctx.createGain(); fzg.gain.value = 0.35;
+    this.rainGain = ctx.createGain(); this.rainGain.gain.value = 0;
+    roar.connect(rlp); rlp.connect(this.rainGain);
+    fizz.connect(fhp); fhp.connect(fzg); fzg.connect(this.rainGain);
+    this.rainGain.connect(this.master);
+    roar.start(0, 0.5); fizz.start(0, 1.3);
+  }
+
+  // how hard it is raining, 0..1
+  rain(level) {
+    if (!this.ctx) return;
+    this.rainGain.gain.setTargetAtTime(level * 0.28, this.ctx.currentTime, 0.3);
+  }
+
+  // a thunderclap: a crack (when close) and a long low rumble
+  thunder(loud = 1) {
+    if (!this.ctx) return;
+    const ctx = this.ctx, t = ctx.currentTime;
+    if (loud > 0.7) this.noiseBurst(0.35, 0.5 * loud, 2600, 0, 'bandpass');
+    const src = ctx.createBufferSource(); src.buffer = this.noise; src.loop = true;
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(380, t);
+    lp.frequency.exponentialRampToValueAtTime(90, t + 3.5);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(1.1 * loud, t + 0.12);
+    g.gain.setValueAtTime(0.8 * loud, t + 0.6); g.gain.exponentialRampToValueAtTime(0.0005, t + 4);
+    const lfo = ctx.createOscillator(); lfo.frequency.value = 3 + Math.random() * 3;
+    const lg = ctx.createGain(); lg.gain.value = 0.35 * loud;
+    lfo.connect(lg); lg.connect(g.gain);
+    src.connect(lp); lp.connect(g); g.connect(this.master);
+    src.start(t, Math.random()); src.stop(t + 4.1); lfo.start(t); lfo.stop(t + 4.1);
+  }
+
+  // wiper blade: a soft rubbery swish, and a thunk from the motor as it parks or turns
+  wiper(kind) {
+    if (!this.ctx) return;
+    this.noiseBurst(0.18, 0.05, 1300, 0, 'bandpass');
+    this.tone(kind === 'park' ? 85 : 110, 0.07, 0.12, 'sine', 0, 60);
   }
 
   setVoice(pulsesPerRev) { this.voice = pulsesPerRev; }

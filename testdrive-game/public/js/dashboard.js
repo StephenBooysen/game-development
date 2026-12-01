@@ -1,6 +1,7 @@
 // Cockpit overlay. Logical coordinates are 640x400; the canvas is drawn at 2x for crisp detail.
 import { KMH_PER_MPH, SPEED_LIMIT_KMH } from './physics.js';
 import { MENU } from './food.js';
+import { Windscreen } from './glass.js';
 
 export const W = 640, H = 400, SCALE = 2;
 export const MIRROR = { x: 460, y: 24, w: 140, h: 38 }; // top-left origin, logical pixels
@@ -29,6 +30,7 @@ export class Dashboard {
     this.base = document.createElement('canvas');
     this.base.width = W * SCALE; this.base.height = H * SCALE;
     this.cracks = null;
+    this.glass = new Windscreen();
     this.knob = [...GEAR_POS[1]];
     this.setCar(car);
   }
@@ -126,14 +128,7 @@ export class Dashboard {
     c.beginPath(); c.moveTo(MIRROR.x + 20, MIRROR.y); c.lineTo(MIRROR.x + 44, MIRROR.y); c.lineTo(MIRROR.x + 18, MIRROR.y + MIRROR.h); c.lineTo(MIRROR.x - 6, MIRROR.y + MIRROR.h); c.fill();
     c.restore();
 
-    // wiper blades parked at the base of the glass
-    for (const [x0, x1] of [[96, 300], [326, 520]]) {
-      const y0 = dashEdgeY(x0) - 5, y1 = dashEdgeY(x1) - 5;
-      c.strokeStyle = '#0c0c0c'; c.lineWidth = 3; c.lineCap = 'round';
-      c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke();
-      c.strokeStyle = '#3a3a3a'; c.lineWidth = 1;
-      c.beginPath(); c.moveTo(x0 + 4, y0 - 1.5); c.lineTo(x1 - 4, y1 - 1.5); c.stroke();
-    }
+    // (the wipers are drawn per frame by the Windscreen, under this layer)
 
     // dashboard body: grained vinyl with shading and stitching
     const grain = document.createElement('canvas');
@@ -350,6 +345,7 @@ export class Dashboard {
       for (const r of [10, 22]) { c.beginPath(); c.arc(this.cracks.cx, this.cracks.cy, r, 0, Math.PI * 2); c.stroke(); }
     }
 
+    this.glass.draw(c, T.open, this.mirror);
     c.drawImage(this.base, 0, 0, W, H);
 
     // radar detector LEDs with glow

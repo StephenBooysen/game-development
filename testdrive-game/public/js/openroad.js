@@ -36,7 +36,7 @@ function obbHit(ax, az, ayaw, [ahw, ahl], bx, bz, byaw, [bhw, bhl]) {
 }
 
 export class OpenRoad {
-  // ctx: { scene, cam, mirrorCam, world, sound, dash, say, game, followSun, getCar, isAuto, placeBody }
+  // ctx: { scene, cam, mirrorCam, world, sound, dash, say, game, followSun, getCar, getGrip, isAuto, placeBody }
   constructor(ctx) {
     this.ctx = ctx;
     this.group = new THREE.Group();
@@ -359,7 +359,8 @@ export class OpenRoad {
     p.steer += (steerTarget - p.steer) * Math.min(1, dt * (steerTarget ? 5 : 8));
     const v = p.mph * MPH - p.rev;
     if (driving || this.mode === 'stageclear') {
-      const maxCurv = Math.min(0.12, (CAR.grip * (offroad ? offroadGrip(CAR) : 1)) / Math.max(v * v, 1));
+      const grip = CAR.grip * (this.ctx.getGrip?.() ?? 1); // less in the wet
+      const maxCurv = Math.min(0.12, (grip * (offroad ? offroadGrip(CAR) : 1)) / Math.max(v * v, 1));
       const yawRate = p.steer * maxCurv * v;
       p.yaw += yawRate * dt;
       if (spinning) p.yaw += p.steer * 0.35 * dt; // power oversteer
@@ -370,7 +371,7 @@ export class OpenRoad {
         const w = 1 - smooth(0.2, 0.5, Math.abs(rel));
         p.yaw -= rel * CAR.assist * 0.8 * w * Math.min(1, v / 10) * dt;
       }
-      this.squeal = offroad ? 0 : Math.min(1, Math.max(0, (Math.abs(yawRate * v) / CAR.grip - 0.8) * 3)) * (v > 15 ? 1 : 0);
+      this.squeal = offroad ? 0 : Math.min(1, Math.max(0, (Math.abs(yawRate * v) / grip - 0.8) * 3)) * (v > 15 ? 1 : 0);
       if (spinning) this.squeal = Math.max(this.squeal, 0.8);
     } else {
       this.squeal = 0;
