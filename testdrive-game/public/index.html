@@ -29,16 +29,33 @@
         <button id="next" aria-label="Next car">&#9654;</button>
       </div>
       <p class="hint">&larr; &rarr; CHOOSE YOUR CAR</p>
-      <p>Race up the canyon to the gas station. Dodge traffic and the rocks, and watch your radar
-        detector &mdash; the limit is 90 km/h.</p>
+      <div class="select route">
+        <button id="routePrev" aria-label="Previous route">&#9650;</button>
+        <div class="card">
+          <div class="count" id="routeCount"></div>
+          <h3 id="routeName"></h3>
+          <p class="blurb" id="routeDesc"></p>
+        </div>
+        <button id="routeNext" aria-label="Next route">&#9660;</button>
+      </div>
+      <p class="hint">&uarr; &darr; CHOOSE YOUR ROUTE</p>
       <table class="keys">
         <tr><td>&uarr; / W</td><td>Accelerate</td><td>&larr; &rarr; / A D</td><td>Steer</td></tr>
         <tr><td>&darr; / S</td><td>Brake</td><td>E / Shift</td><td>Shift up</td></tr>
         <tr><td>T</td><td>Auto / manual</td><td>Q / Ctrl</td><td>Shift down</td></tr>
         <tr><td>P</td><td>Pause</td><td>M</td><td>Mute</td></tr>
         <tr><td>G</td><td>HD / retro</td><td>Esc</td><td>Main menu</td></tr>
+        <tr><td>N</td><td>Mini map / map / off</td><td>Hold &darr;</td><td>Reverse (when stopped)</td></tr>
+        <tr><td>Enter</td><td>Fill up (at a pump)</td><td>Hold Space</td><td>Pump fuel</td></tr>
       </table>
       <button id="start">PRESS ENTER TO START</button>
+    </div>
+    <div id="loading" class="overlay loading hidden">
+      <h1>GENERATING WORLD</h1>
+      <p class="tag" id="loadRoute"></p>
+      <div class="lbar"><i id="loadBar"></i></div>
+      <div class="lrow"><span id="loadStep">SURVEYING THE LAND</span><span id="loadPct">0%</span></div>
+      <p class="hint">ESC TO CANCEL</p>
     </div>
   </div>
   <script type="module" src="js/main.js"></script>

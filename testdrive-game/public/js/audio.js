@@ -1,4 +1,4 @@
-// Tiny WebAudio synth: flat-six engine drone, siren, tyre squeal, crash and radar beeps.
+// Tiny WebAudio synth: engine drone, siren, tyre squeal, crash, radar beeps and the gas pump.
 export class Sound {
   constructor() { this.ctx = null; this.muted = false; this.voice = 1.5; }
 
@@ -32,6 +32,18 @@ export class Sound {
     this.siren = ctx.createOscillator(); this.siren.type = 'triangle';
     this.sirenGain = ctx.createGain(); this.sirenGain.gain.value = 0;
     this.siren.connect(this.sirenGain); this.sirenGain.connect(this.master); this.siren.start();
+
+    // gas pump: motor hum plus the rush of fuel down the hose
+    this.pumpOsc = ctx.createOscillator(); this.pumpOsc.type = 'sawtooth'; this.pumpOsc.frequency.value = 96;
+    const plp = ctx.createBiquadFilter(); plp.type = 'lowpass'; plp.frequency.value = 380;
+    const flow = ctx.createBufferSource(); flow.buffer = this.noise; flow.loop = true;
+    const fbp = ctx.createBiquadFilter(); fbp.type = 'bandpass'; fbp.frequency.value = 850; fbp.Q.value = 1.2;
+    const fg = ctx.createGain(); fg.gain.value = 0.6;
+    this.pumpGain = ctx.createGain(); this.pumpGain.gain.value = 0;
+    this.pumpOsc.connect(plp); plp.connect(this.pumpGain);
+    flow.connect(fbp); fbp.connect(fg); fg.connect(this.pumpGain);
+    this.pumpGain.connect(this.master);
+    this.pumpOsc.start(); flow.start();
   }
 
   setVoice(pulsesPerRev) { this.voice = pulsesPerRev; }
@@ -48,7 +60,7 @@ export class Sound {
     this.o1.frequency.setTargetAtTime(f, now, 0.03);
     this.o2.frequency.setTargetAtTime(f / 2, now, 0.03);
     this.eFilter.frequency.setTargetAtTime(250 + rpm * 0.18 * (0.6 + load), now, 0.05);
-    this.eGain.gain.setTargetAtTime(0.09 + 0.1 * load, now, 0.05);
+    this.eGain.gain.setTargetAtTime(rpm > 50 ? 0.09 + 0.1 * load : 0, now, rpm > 50 ? 0.05 : 0.12); // rpm 0 = engine off
     this.sirenGain.gain.setTargetAtTime(siren ? 0.1 : 0, now, 0.1);
     this.siren.frequency.setTargetAtTime(700 + 400 * Math.sin(time * Math.PI * 1.6), now, 0.02);
     this.sqGain.gain.setTargetAtTime(squeal * 0.18, now, 0.05);
@@ -68,6 +80,107 @@ export class Sound {
     const tg = ctx.createGain(); tg.gain.setValueAtTime(0.8, now); tg.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
     thump.connect(tg); tg.connect(this.master); thump.start(now); thump.stop(now + 0.5);
   }
+
+  // A police car ramming your bumper: a short crunch and a thud, much lighter than a crash.
+  bump() {
+    if (!this.ctx) return;
+    const ctx = this.ctx, now = ctx.currentTime;
+    const src = ctx.createBufferSource(); src.buffer = this.noise;
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1100;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.55, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+    src.connect(lp); lp.connect(g); g.connect(this.master);
+    src.start(now); src.stop(now + 0.3);
+    const thud = ctx.createOscillator(); thud.frequency.setValueAtTime(120, now);
+    thud.frequency.exponentialRampToValueAtTime(45, now + 0.2);
+    const tg = ctx.createGain(); tg.gain.setValueAtTime(0.7, now); tg.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+    thud.connect(tg); tg.connect(this.master); thud.start(now); thud.stop(now + 0.26);
+  }
+
+  // Pump motor running at `level` (0 = off, 1 = full flow).
+  pump(level) {
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    this.pumpGain.gain.setTargetAtTime(level > 0.02 ? 0.05 + 0.1 * level : 0, now, 0.08);
+    this.pumpOsc.frequency.setTargetAtTime(80 + 30 * level, now, 0.1);
+  }
+
+  // A short envelope-shaped tone; the building block of the clicks, chimes and bells below.
+  tone(freq, dur, vol, type = 'sine', at = 0, slide = 0) {
+    const ctx = this.ctx, t = ctx.currentTime + at;
+    const o = ctx.createOscillator(); o.type = type; o.frequency.setValueAtTime(freq, t);
+    if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + dur);
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0005, t + dur);
+    o.connect(g); g.connect(this.master); o.start(t); o.stop(t + dur + 0.02);
+  }
+
+  noiseBurst(dur, vol, freq, at = 0, type = 'lowpass') {
+    const ctx = this.ctx, t = ctx.currentTime + at;
+    const src = ctx.createBufferSource(); src.buffer = this.noise;
+    const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq;
+    const g = ctx.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0005, t + dur);
+    src.connect(f); f.connect(g); g.connect(this.master); src.start(t, Math.random()); src.stop(t + dur + 0.02);
+  }
+
+  // mechanical counter clicking over one litre
+  tick() { if (this.ctx) { this.tone(2400, 0.012, 0.05, 'square'); this.tone(1100, 0.02, 0.04, 'square', 0.004); } }
+
+  // the nozzle's automatic shut-off tripping when the tank is full
+  clunk() {
+    if (!this.ctx) return;
+    this.tone(150, 0.16, 0.5, 'sine', 0, 55);
+    this.noiseBurst(0.06, 0.4, 2500);
+  }
+
+  // cash register: drawer rattle and a bell
+  kaching() {
+    if (!this.ctx) return;
+    this.noiseBurst(0.12, 0.25, 1800, 0, 'bandpass');
+    this.tone(1568, 0.9, 0.16, 'sine', 0.1);
+    this.tone(2093, 0.8, 0.12, 'sine', 0.1);
+    this.tone(3136, 0.4, 0.05, 'sine', 0.1);
+  }
+
+  // dashboard chime for low fuel
+  chime() { if (this.ctx) { this.tone(988, 0.35, 0.12, 'sine'); this.tone(784, 0.5, 0.12, 'sine', 0.22); } }
+
+  // starter motor cranking before the engine catches
+  starter() {
+    if (!this.ctx) return;
+    for (let k = 0; k < 7; k++) {
+      this.tone(70, 0.07, 0.22, 'sawtooth', k * 0.085, 45);
+      this.noiseBurst(0.05, 0.12, 900, k * 0.085);
+    }
+  }
+
+  // a mouthful: a crunchy little burst and a softer chew
+  munch() {
+    if (!this.ctx) return;
+    this.noiseBurst(0.07, 0.22, 1400, 0, 'bandpass');
+    this.noiseBurst(0.06, 0.14, 650, 0.1, 'bandpass');
+  }
+
+  // an empty stomach rumbling
+  growl() {
+    if (!this.ctx) return;
+    const ctx = this.ctx, t = ctx.currentTime;
+    const o = ctx.createOscillator(); o.type = 'sawtooth';
+    o.frequency.setValueAtTime(70, t); o.frequency.linearRampToValueAtTime(48, t + 0.5);
+    o.frequency.linearRampToValueAtTime(85, t + 0.9); o.frequency.linearRampToValueAtTime(40, t + 1.3);
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 220;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.3, t + 0.15);
+    g.gain.setValueAtTime(0.3, t + 1.0); g.gain.exponentialRampToValueAtTime(0.0005, t + 1.4);
+    const lfo = ctx.createOscillator(); lfo.frequency.value = 11;
+    const lg = ctx.createGain(); lg.gain.value = 0.15;
+    lfo.connect(lg); lg.connect(g.gain);
+    o.connect(lp); lp.connect(g); g.connect(this.master);
+    o.start(t); o.stop(t + 1.45); lfo.start(t); lfo.stop(t + 1.45);
+  }
+
+  // the bell on the diner counter: order up
+  bell() { if (this.ctx) { this.tone(2637, 0.6, 0.12, 'sine'); this.tone(3951, 0.3, 0.05, 'sine'); } }
 
   beep(freq = 1800, dur = 0.05) {
     if (!this.ctx) return;

@@ -59,11 +59,21 @@ export class Track {
     }
     this.minY = Math.min(...this.y);
 
+    // --- gas stations: one about halfway, on the straightest bit of road there, and one at the finish ---
+    let best = length / 2, bestK = Infinity;
+    for (let c = length * 0.4; c <= length * 0.6; c += 10) {
+      let mk = 0;
+      for (let d = -45; d <= 45; d += STEP) mk = Math.max(mk, Math.abs(k[Math.round((c + d) / STEP)]));
+      if (mk < bestK) { bestK = mk; best = c; }
+    }
+    this.fuelStop = Math.round(best);
+    this.stations = [this.fuelStop, length + 45];
+
     // --- radar traps and signs ---
     this.traps = [];
     for (let t = 900 + rnd() * 500; t < length - 500; t += 1400 + rnd() * 1100) this.traps.push(Math.round(t));
     this.signs = [];
-    for (let t = 150; t < length - 100; t += 700) this.signs.push(t);
+    for (let t = 150; t < length - 100; t += 500) this.signs.push(t);
   }
 
   sample(s, out = {}) {

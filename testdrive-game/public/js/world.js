@@ -21,7 +21,7 @@ const grey = (f) => new THREE.Color(f, f, f);
 function shade(hex, f) { return tmpColor.set(hex).multiplyScalar(f).clone(); }
 
 // ---------------------------------------------------------------- textures
-function canvasTex(w, h, draw, { repeat = true } = {}) {
+export function canvasTex(w, h, draw, { repeat = true } = {}) {
   const c = document.createElement('canvas');
   c.width = w; c.height = h;
   draw(c.getContext('2d'), w, h);
@@ -151,23 +151,24 @@ function glowTex(inner, outer) {
   }, { repeat: false });
 }
 
-function signTex(w, h, draw) {
+export function signTex(w, h, draw) {
   const t = canvasTex(w, h, draw, { repeat: false });
   t.generateMipmaps = true;
   return t;
 }
 
 // ---------------------------------------------------------------- geometry helper
-class GeoBuilder {
+export class GeoBuilder {
   constructor() { this.pos = []; this.col = []; this.uv = []; this.idx = []; }
-  // Strip of quads following the road between s0..s1.
+  // Strip of quads following a road (a Track or an open-road Edge) between s0..s1.
   // colFn(s, j, P) -> [lateralOffset, height, THREE.Color, u?, v?]
   along(track, s0, s1, ncols, colFn) {
-    const rows = Math.max(2, Math.ceil((s1 - s0) / STEP) + 1);
+    const step = track.step || STEP;
+    const rows = Math.max(2, Math.ceil((s1 - s0) / step) + 1);
     const base = this.pos.length / 3;
     const P = {};
     for (let r = 0; r < rows; r++) {
-      const s = Math.min(s1, s0 + r * STEP);
+      const s = Math.min(s1, s0 + r * step);
       track.sample(s, P);
       const rx = Math.cos(P.theta), rz = Math.sin(P.theta);
       for (let j = 0; j < ncols; j++) {
@@ -272,6 +273,18 @@ export class World {
     scene.add(this.backdrop);
   }
 
+  // 'canyon' shows the stage scenery and mesa rings; 'open' hides them (the open road has real terrain)
+  // and keeps only the far blue range, scaled by how mountainous the surroundings are.
+  setMode(mode, mountains = 0) {
+    const open = mode === 'open';
+    if (this.group) this.group.visible = !open;
+    const [far, mesa, nearMesa] = this.ridges.children;
+    mesa.visible = nearMesa.visible = !open;
+    far.visible = !open || mountains > 0.05;
+    far.scale.y = open ? 0.25 + mountains * 0.9 : 1;
+    this.groundY = open ? 0 : this.canyonGroundY ?? this.groundY;
+  }
+
   follow(pos) {
     this.backdrop.position.x = pos.x;
     this.backdrop.position.z = pos.z;
@@ -301,7 +314,8 @@ export class World {
       });
     }
     const g = (this.group = new THREE.Group());
-    const groundY = (this.groundY = track.minY - 110);
+    const groundY = (this.groundY = this.canyonGroundY = track.minY - 110);
+    const nearStation = (s) => track.stations.some((S) => Math.abs(s - S) < 36);
     const rnd = mulberry32(track.seed);
     const P = {};
     const texMat = (map) => new THREE.MeshLambertMaterial({ map, vertexColors: true, side: DS });
@@ -400,6 +414,7 @@ export class World {
       else { o = -50 - rnd() * 80; track.sample(s, P); h = groundY - P.y; k = 1 + rnd() * 3; }
       eul.set(rnd() * 3, rnd() * 3, rnd() * 3);
       sc.set(k * (0.8 + rnd() * 0.5), k * (0.5 + rnd() * 0.4), k * (0.8 + rnd() * 0.5));
+      if (o < 0 && o > -30 && nearStation(s)) sc.set(0, 0, 0); // keep the gas station forecourts clear
       m4.compose(at(s, o, h), q.setFromEuler(eul), sc);
       boulders.setMatrixAt(i, m4);
       boulders.setColorAt(i, new THREE.Color(rockCols[i % rockCols.length]));
@@ -418,6 +433,7 @@ export class World {
       const h = onCliff ? (o - 5.2) * 2.6 : -(Math.abs(o) - 5.2) * 1.9;
       const k = 0.5 + rnd() * 1.1;
       sc.set(k, k * 0.7, k);
+      if (o < 0 && nearStation(s)) sc.set(0, 0, 0);
       m4.compose(at(s, o, h), q.identity(), sc);
       bushes.setMatrixAt(i, m4);
       bushes.setColorAt(i, new THREE.Color(greens[i % greens.length]));
@@ -461,6 +477,7 @@ export class World {
     let pi = 0;
     for (let s = 30; s < track.total && pi < nPosts - 1; s += 25) {
       for (const [o, col] of [[5.05, '#ff7a1a'], [-5.45, '#ffffff']]) {
+        if (o < 0 && nearStation(s)) continue;
         track.sample(s, P);
         q.setFromEuler(eul.set(0, -P.theta, 0));
         m4.compose(at(s, o, 0.52), q, sc.set(1, 1, 1));
@@ -498,7 +515,7 @@ export class World {
       c.font = 'bold 50px sans-serif'; c.fillText('90', w / 2, 98);
       c.font = 'bold 13px sans-serif'; c.fillText('km/h', w / 2, 116);
     });
-    for (const s of track.signs) addSign(s, 5.0, speedTex, 0.75, 1.0);
+    for (const s of track.signs) addSign(s, 5.0, speedTex, 1.05, 1.4);
 
     const diamond = (draw) => signTex(128, 128, (c, w) => {
       c.save(); c.translate(w / 2, w / 2); c.rotate(Math.PI / 4);
@@ -528,6 +545,7 @@ export class World {
       track.sample(s, P);
       if (Math.abs(P.curv) < 1 / 260) continue;
       const right = P.curv > 0; // turning right -> outside is the left (drop) side
+      if (right && nearStation(s)) continue;
       addSign(s, right ? -5.5 : 5.0, chevTex, 0.6, 0.75, 1.3, !right);
     }
 
@@ -553,7 +571,15 @@ export class World {
     gantry.add(beam, banner);
     placeOnTrack(gantry, track, track.length, 0, false);
     g.add(gantry);
-    g.add(makeGasStation(track, groundY));
+    for (const S of track.stations) g.add(makeGasStation(track, S, groundY));
+    // advance warning for the halfway station
+    const aheadTex = signTex(256, 128, (c, w, h) => {
+      c.fillStyle = '#1b3f9c'; c.fillRect(0, 0, w, h);
+      c.strokeStyle = '#fff'; c.lineWidth = 5; c.strokeRect(6, 6, w - 12, h - 12);
+      c.fillStyle = '#ffd400'; c.font = 'bold 44px sans-serif'; c.textAlign = 'center'; c.fillText('GAS ★', w / 2, 56);
+      c.fillStyle = '#fff'; c.font = 'bold 32px sans-serif'; c.fillText('← 400 M', w / 2, 102);
+    });
+    addSign(track.fuelStop - 400, 5.6, aheadTex, 2.4, 1.2, 2.6);
 
     // ---------- circling hawks ----------
     this.birds = [];
@@ -576,39 +602,42 @@ export class World {
   }
 }
 
-function makeGasStation(track, groundY) {
-  const s = track.length + 45;
-  const P = track.sample(s);
+// A canyon gas station on a rock-fill pad built out over the drop, on the left of the road at
+// distance S. Pumps are on an island parallel to the road; pull in beside it (see CANYON_GAS).
+export const CANYON_GAS = { island: -11, spots: [-8.9, -13.1], len: 3, edge: -27, half: 30 };
+function makeGasStation(track, S, groundY) {
+  const P = track.sample(S);
   const g = new THREE.Group();
-  // rock-fill pad the station sits on, built out over the drop
+  const add = (w, h, d, mat, x, y, z) => { const m = box(w, h, d, mat, x, y, z); g.add(m); return m; };
   const depth = P.y - groundY + 2;
-  const pad = new THREE.Mesh(new THREE.BoxGeometry(22, depth, 60), lam('#9a6a48'));
-  pad.position.set(-16, -depth / 2 - 0.02, 0);
-  const top = new THREE.Mesh(new THREE.BoxGeometry(22, 0.05, 60), lam('#7d7b78'));
-  top.position.set(-16, 0.0, 0);
-  top.receiveShadow = true;
-  const shop = new THREE.Mesh(new THREE.BoxGeometry(8, 3.6, 12), lam('#e8e0cc'));
-  shop.position.set(-22, 1.8, -4);
-  const roof = new THREE.Mesh(new THREE.BoxGeometry(8.6, 0.4, 12.6), lam('#c0392b'));
-  roof.position.set(-22, 3.8, -4);
-  const door = new THREE.Mesh(new THREE.BoxGeometry(0.05, 2.2, 1.4), basic('#24303c'));
-  door.position.set(-17.97, 1.1, -4);
-  const window1 = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1.2, 5), basic('#4a6a88'));
-  window1.position.set(-17.97, 1.8, 1);
-  const canopy = new THREE.Mesh(new THREE.BoxGeometry(9, 0.6, 14), lam('#f4f4f4'));
-  canopy.position.set(-10.5, 5, 2);
-  const stripe = new THREE.Mesh(new THREE.BoxGeometry(9.05, 0.25, 14.05), basic('#1b3f9c'));
-  stripe.position.set(-10.5, 4.85, 2);
-  g.add(pad, top, shop, roof, door, window1, canopy, stripe);
-  for (const z of [-3, 7]) {
-    const col = new THREE.Mesh(new THREE.BoxGeometry(0.35, 4.7, 0.35), lam('#cccccc'));
-    col.position.set(-10.5, 2.35, z);
-    const pump = new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.6, 0.6), lam('#c0392b'));
-    pump.position.set(-10.5, 0.8, z + 2);
-    g.add(col, pump);
+  add(22.6, depth, 60, lam('#9a6a48'), -15.7, -depth / 2 - 0.02, 0);                     // rock fill
+  add(22.6, 0.06, 60, lam('#7d7b78'), -15.7, 0.0, 0).receiveShadow = true;               // forecourt
+  add(0.25, 0.25, 60, lam('#d8d0b8'), -27.1, 0.1, 0);                                     // kerb at the drop
+  const I = CANYON_GAS.island;
+  add(1.4, 0.3, 4.6, lam('#bdbdbd'), I, 0.15, 0);
+  for (const z of [-2.45, 2.45]) add(1.42, 0.34, 0.3, lam('#e0b400'), I, 0.17, z);
+  add(0.35, 5.0, 0.35, lam('#cccccc'), I, 2.8, 0);
+  for (const z of [-1.2, 1.2]) {
+    add(0.6, 1.7, 0.9, lam('#c0392b'), I, 1.15, z);
+    add(0.62, 0.32, 0.92, lam('#f2f2f2'), I, 2.15, z);
+    for (const sd of [-1, 1]) {
+      add(0.02, 0.4, 0.62, basic('#1a1f26'), I + sd * 0.31, 1.62, z);
+      add(0.01, 0.07, 0.42, basic('#b6ff8a'), I + sd * 0.322, 1.7, z);
+      add(0.05, 0.95, 0.05, lam('#141414'), I + sd * 0.33, 1.0, z + 0.28);
+      add(0.09, 0.2, 0.13, lam('#262626'), I + sd * 0.35, 1.28, z + 0.3);
+    }
   }
+  add(9, 0.6, 12, lam('#f4f4f4'), I, 5.35, 0);                                            // canopy
+  add(9.05, 0.22, 12.05, basic('#1b3f9c'), I, 5.1, 0);
+  add(8, 4, 14, lam('#e8e0cc'), -21.5, 2, 2);                                             // shop
+  add(8.6, 0.4, 14.6, lam('#c0392b'), -21.5, 4.2, 2);
+  add(0.05, 2.2, 1.4, basic('#24303c'), -17.47, 1.1, -2);
+  add(0.05, 1.3, 6, basic('#4a6a88'), -17.47, 1.8, 4);
+  add(0.05, 0.7, 9, basic('#1b3f9c'), -17.46, 3.5, 2);
   g.traverse((o) => { if (o.isMesh) o.castShadow = true; });
-  placeOnTrack(g, track, s, 0, false);
+  placeOnTrack(g, track, S, 0, false);
+  g.rotation.order = 'YXZ';
+  g.rotation.x = Math.atan(P.grade); // follow the slope of the road
   return g;
 }
 
@@ -702,6 +731,19 @@ export function makeVehicle(kind, color, police = false) {
     g.add(box(1.92, 0.22, 0.2, S.chrome, 0, 0.45, -2.56), box(1.92, 0.22, 0.2, S.chrome, 0, 0.45, 2.56));
     addWheels(g, [-0.88, 0.88], [-1.6, 1.6], 0.38);
     addLights(g, 0.93, -2.57, 2.53, 0.78);
+    return finish(g);
+  }
+  if (kind === 'truck') {
+    g.add(new THREE.Mesh(profile([[-5.55, 0.55], [-5.6, 1.35], [-5.35, 1.62], [-4.35, 1.78], [-4.05, 2.8], [-2.75, 2.85], [-2.75, 0.55]], 2.3), body));
+    g.add(glassPanel(-4.35, 1.78, -4.05, 2.8, 2.0, S.glass));
+    g.add(box(2.34, 0.6, 0.9, S.glass, 0, 2.25, -3.45));
+    g.add(box(2.48, 2.95, 8.0, lam('#e9e6df'), 0, 2.38, 1.55));         // box body
+    g.add(box(2.5, 0.25, 8.05, body, 0, 1.05, 1.55));                    // body stripe
+    g.add(box(2.1, 0.35, 11.0, S.trim, 0, 0.72, 0));                     // chassis
+    g.add(box(2.36, 0.3, 0.2, S.chrome, 0, 0.62, -5.62));                 // bumper
+    g.add(box(1.5, 0.6, 0.04, S.chrome, 0, 1.15, -5.6));                  // grille
+    addWheels(g, [-1.02, 1.02], [-4.3, 2.6, 4.0], 0.5);
+    addLights(g, 1.17, -5.62, 5.56, 1.02);
     return finish(g);
   }
   if (kind === 'van') {
@@ -849,5 +891,156 @@ export function makeMini(color) {
   g.add(box(1.46, 0.07, 0.08, S.chrome, 0, 0.32, -1.56), box(1.46, 0.07, 0.08, S.chrome, 0, 0.32, 1.56));
   g.add(box(0.44, 0.11, 0.02, S.plate, 0, 0.44, 1.57));
   addWheels(g, [-0.66, 0.66], [-1.0, 1.0], 0.25);
+  return finish(g);
+}
+
+// Boxy body-on-frame off-roader on big knobbly tyres, with a roof rack, light bar, snorkel and a
+// spare wheel on the tailgate (the fifth selectable car).
+export function makeTalus(color) {
+  const S = shared();
+  const g = new THREE.Group();
+  const body = lam(color), black = lam('#1d1d1b'), steel = lam('#5b5e60');
+  g.add(new THREE.Mesh(profile([
+    [-2.22, 0.66], [-2.28, 1.08], [-2.12, 1.22], [-1.32, 1.27], [-0.95, 1.92], [1.98, 1.95], [2.22, 1.9], [2.26, 0.66],
+  ], 1.86), body));
+  g.add(new THREE.Mesh(profile([[-1.22, 1.32], [-0.9, 1.86], [1.92, 1.88], [1.92, 1.34]], 1.88, 0), S.glass));
+  g.add(glassPanel(-1.32, 1.27, -0.95, 1.92, 1.66, S.glass));
+  for (const z of [-0.1, 0.95]) g.add(box(1.9, 0.56, 0.1, body, 0, 1.6, z));        // door pillars
+  g.add(box(1.5, 0.22, 3.7, black, 0, 0.56, 0));                                    // chassis rails
+  g.add(box(1.94, 0.18, 4.42, black, 0, 0.74, 0));                                  // rocker cladding
+  for (const sd of [-1, 1]) {
+    for (const z of [-1.45, 1.4]) g.add(box(0.16, 0.14, 1.18, black, sd * 0.99, 1.0, z)); // wheel-arch flares
+    g.add(box(0.26, 0.06, 1.7, black, sd * 1.02, 0.6, 0));                            // side steps
+    g.add(box(0.1, 0.17, 0.22, black, sd * 1.02, 1.42, -1.08));                       // mirrors
+    g.add(box(0.13, 0.34, 0.04, S.tail, sd * 0.84, 1.12, 2.28));                      // tail lights
+  }
+  // front: bumper, bull bar, slatted grille, round headlamps
+  g.add(box(2.02, 0.24, 0.26, black, 0, 0.72, -2.32));
+  g.add(box(1.62, 0.08, 0.08, steel, 0, 1.0, -2.47));
+  for (const x of [-0.42, 0.42]) g.add(box(0.08, 0.42, 0.08, steel, x, 0.86, -2.46));
+  g.add(box(0.9, 0.32, 0.04, black, 0, 1.03, -2.3));
+  for (let y = 0.94; y < 1.15; y += 0.07) g.add(box(0.86, 0.025, 0.05, S.chrome, 0, y, -2.31));
+  const lens = new THREE.CylinderGeometry(0.13, 0.13, 0.06, 16).rotateX(Math.PI / 2);
+  for (const x of [-0.66, 0.66]) {
+    const l = new THREE.Mesh(lens, S.head);
+    l.position.set(x, 1.03, -2.29);
+    g.add(l);
+  }
+  g.add(box(0.52, 0.12, 0.02, S.plate, 0, 0.72, -2.46));
+  // rear: bumper, plate, spare wheel on the tailgate
+  g.add(box(2.02, 0.2, 0.22, black, 0, 0.72, 2.32));
+  g.add(box(0.52, 0.12, 0.02, S.plate, 0, 0.9, 2.28));
+  const spare = new THREE.Mesh(S.tyreGeo, S.tyre);
+  spare.scale.set(0.28, 0.4, 0.4); spare.rotation.y = Math.PI / 2; spare.position.set(0, 1.35, 2.42);
+  const spareHub = new THREE.Mesh(S.tyreGeo, steel);
+  spareHub.scale.set(0.3, 0.2, 0.2); spareHub.rotation.y = Math.PI / 2; spareHub.position.set(0, 1.35, 2.43);
+  g.add(spare, spareHub);
+  // roof rack with a light bar, and a snorkel up the right-hand pillar
+  for (const x of [-0.84, 0.84]) g.add(box(0.06, 0.08, 2.7, black, x, 2.02, 0.5));
+  for (const z of [-0.55, 0.25, 1.0, 1.75]) g.add(box(1.74, 0.05, 0.06, black, 0, 2.05, z));
+  g.add(box(1.3, 0.13, 0.13, black, 0, 2.12, -0.82));
+  for (const x of [-0.45, -0.15, 0.15, 0.45]) g.add(box(0.2, 0.08, 0.02, S.head, x, 2.12, -0.9));
+  g.add(box(0.12, 1.02, 0.12, black, 0.99, 1.45, -1.24));
+  g.add(box(0.17, 0.13, 0.24, black, 0.99, 1.99, -1.3));
+  // big knobbly tyres on steel wheels
+  for (const x of [-0.86, 0.86]) for (const z of [-1.45, 1.4]) {
+    const t = new THREE.Mesh(S.tyreGeo, S.tyre);
+    t.scale.set(0.32, 0.45, 0.45); t.position.set(x, 0.45, z);
+    const h = new THREE.Mesh(S.tyreGeo, steel);
+    h.scale.set(0.33, 0.22, 0.22); h.position.set(x * 1.01, 0.45, z);
+    g.add(t, h);
+    for (let k = 0; k < 10; k++) { // tread blocks around the shoulder
+      const a = (k / 10) * Math.PI * 2;
+      const lug = box(0.34, 0.07, 0.1, S.tyre, x, 0.45 + Math.sin(a) * 0.45, z + Math.cos(a) * 0.45);
+      lug.rotation.x = -a;
+      g.add(lug);
+    }
+  }
+  return finish(g);
+}
+
+// Open-wheel single-seater. Origin is on the ground under the driver's eye (0, eye, 0); front faces -Z.
+// userData: wheels (spin about X), steer (front pivots, turn about Y), helmet (hidden from the cockpit).
+function taper(mat, z0, z1, w0, w1, b0, t0, b1, t1, x = 0) {
+  const geo = new THREE.BoxGeometry(1, 1, 1);
+  const p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const u = p.getZ(i) + 0.5; // 0 at the front face (z0), 1 at the back (z1)
+    const w = w0 + (w1 - w0) * u, bot = b0 + (b1 - b0) * u, top = t0 + (t1 - t0) * u;
+    p.setXYZ(i, x + p.getX(i) * w, p.getY(i) > 0 ? top : bot, z0 + (z1 - z0) * u);
+  }
+  geo.computeVertexNormals();
+  return new THREE.Mesh(geo, mat);
+}
+
+export function makeF1(color) {
+  const S = shared();
+  const g = new THREE.Group();
+  const body = lam(color), white = lam('#f2f2f2'), carbon = lam('#1b1c1f'), dark = lam('#0d0d0d');
+  // nose and front of the tub, then the cockpit sides (open on top) and the seat
+  g.add(taper(body, -2.42, -0.62, 0.16, 0.5, 0.2, 0.34, 0.16, 0.6));
+  g.add(taper(white, -2.43, -1.95, 0.1, 0.2, 0.26, 0.345, 0.24, 0.39));
+  g.add(taper(body, -0.62, -0.42, 0.5, 0.72, 0.14, 0.6, 0.12, 0.64));
+  for (const sd of [-1, 1]) g.add(taper(body, -0.42, 0.42, 0.1, 0.1, 0.12, 0.64, 0.12, 0.7, sd * 0.33));
+  g.add(box(0.56, 0.3, 0.84, dark, 0, 0.27, 0.0));
+  g.add(box(0.62, 0.12, 0.2, lam(color), 0, 0.72, 0.36));                     // headrest
+  // sidepods with intakes, engine cover and airbox, floor
+  for (const sd of [-1, 1]) {
+    g.add(taper(body, -0.35, 1.15, 0.48, 0.18, 0.12, 0.56, 0.12, 0.4, sd * 0.62));
+    g.add(box(0.36, 0.26, 0.04, dark, sd * 0.64, 0.4, -0.37));
+    g.add(box(0.12, 0.06, 0.16, body, sd * 0.56, 0.74, -0.34));                 // mirrors
+    g.add(box(0.03, 0.18, 0.03, carbon, sd * 0.53, 0.64, -0.34));
+  }
+  g.add(taper(body, 0.42, 1.75, 0.48, 0.22, 0.12, 1.02, 0.12, 0.5));
+  g.add(taper(white, 0.6, 1.7, 0.18, 0.1, 0.9, 1.035, 0.4, 0.515));             // stripe along the spine
+  g.add(box(0.26, 0.2, 0.04, dark, 0, 0.92, 0.44));                           // airbox intake
+  g.add(box(1.4, 0.04, 3.3, carbon, 0, 0.07, 0.2));
+  // front wing: two elements and end plates
+  g.add(box(1.86, 0.035, 0.36, carbon, 0, 0.11, -2.26));
+  const flap = box(1.7, 0.03, 0.22, body, 0, 0.19, -2.13); flap.rotation.x = 0.35; g.add(flap);
+  for (const sd of [-1, 1]) g.add(box(0.025, 0.22, 0.52, white, sd * 0.94, 0.2, -2.2));
+  // rear wing on a central pylon
+  g.add(box(0.06, 0.5, 0.2, carbon, 0, 0.72, 2.02));
+  g.add(box(1.02, 0.05, 0.36, carbon, 0, 0.93, 2.12));
+  const upper = box(1.0, 0.04, 0.24, body, 0, 1.06, 2.2); upper.rotation.x = -0.3; g.add(upper);
+  for (const sd of [-1, 1]) g.add(box(0.03, 0.6, 0.62, white, sd * 0.52, 0.86, 2.14));
+  g.add(box(0.5, 0.06, 0.2, carbon, 0, 0.28, 2.3));                           // diffuser
+  g.add(box(0.06, 0.12, 0.04, S.tail, 0, 0.42, 2.26));                        // rain light
+  // suspension arms
+  const arm = (x0, x1, y, z) => g.add(box(Math.abs(x1 - x0), 0.025, 0.05, carbon, (x0 + x1) / 2, y, z));
+  for (const sd of [-1, 1]) {
+    arm(sd * 0.2, sd * 0.68, 0.42, -1.48); arm(sd * 0.12, sd * 0.68, 0.24, -1.62);
+    arm(sd * 0.3, sd * 0.6, 0.46, 1.5); arm(sd * 0.3, sd * 0.6, 0.22, 1.62);
+  }
+  // exposed wheels: front ones steer
+  const wheels = [], steer = [];
+  const wheel = (x, z, r, w, front) => {
+    const spin = new THREE.Group();
+    const t = new THREE.Mesh(S.tyreGeo, S.tyre); t.scale.set(w, r, r); spin.add(t);
+    const rim = new THREE.Mesh(S.tyreGeo, lam('#2b2d31')); rim.scale.set(w + 0.01, r * 0.62, r * 0.62); spin.add(rim);
+    for (const a of [0, Math.PI / 2]) {
+      const sp = box(w + 0.02, r * 1.1, 0.05, lam('#c9c9c9'), 0, 0, 0); sp.rotation.x = a; spin.add(sp);
+    }
+    const band = new THREE.Mesh(new THREE.TorusGeometry(r * 0.82, 0.012, 4, 20), lam('#ffd400'));
+    band.rotation.y = Math.PI / 2; band.position.x = Math.sign(x) * (w / 2 + 0.005); spin.add(band);
+    wheels.push(spin);
+    if (front) {
+      const pivot = new THREE.Group();
+      pivot.position.set(x, r, z);
+      pivot.add(spin);
+      steer.push(pivot);
+      g.add(pivot);
+    } else { spin.position.set(x, r, z); g.add(spin); }
+  };
+  wheel(-0.8, -1.55, 0.33, 0.3, true); wheel(0.8, -1.55, 0.33, 0.3, true);
+  wheel(-0.78, 1.55, 0.35, 0.4, false); wheel(0.78, 1.55, 0.35, 0.4, false);
+  // the driver's helmet
+  const helmet = new THREE.Group();
+  const shell = new THREE.Mesh(new THREE.SphereGeometry(0.15, 14, 10), lam('#ffd400'));
+  const visor = box(0.22, 0.06, 0.1, lam('#111111'), 0, 0.01, -0.11);
+  helmet.add(shell, visor);
+  helmet.position.set(0, 0.86, 0.02);
+  g.add(helmet);
+  g.userData = { wheels, steer, helmet, r: 0.34 };
   return finish(g);
 }
