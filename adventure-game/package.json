@@ -1,11 +1,19 @@
 {
-  "name": "adventure-game",
-  "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "name": "scenewright",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Scenewright - a point-and-click adventure game designer and runtime in native Express.js, with the sample DevOps adventure 'Five Nines'",
+  "main": "server.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "seed": "node scripts/seed-sample.js",
+    "test": "node --test test/*.test.js"
   },
-  "author": "",
-  "license": "ISC"
+  "engines": { "node": ">=20" },
+  "license": "ISC",
+  "dependencies": {
+    "express": "^4.21.2"
+  }
 }

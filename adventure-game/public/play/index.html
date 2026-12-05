@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Scenewright</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%231f6feb'/%3E%3Cpath d='M4 12V4h5a2 2 0 010 4H4m4 0l3 4' stroke='%23fff' stroke-width='1.6' fill='none'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/play/play.css">
+</head>
+<body>
+  <main id="app">
+    <header id="status">
+      <span id="g-title">Loading…</span>
+      <span id="hud"></span>
+      <span id="score"></span>
+    </header>
+    <div id="stage">
+      <canvas id="screen" class="pixel" width="320" height="200" aria-label="Game screen"></canvas>
+      <div id="overlay"></div>
+    </div>
+    <div id="hover" aria-live="polite">&nbsp;</div>
+    <nav id="verbs" aria-label="Verbs"></nav>
+    <form id="parser-form" autocomplete="off">
+      <label for="parser">&gt;</label>
+      <input id="parser" spellcheck="false" placeholder="Type a command, e.g. look at dashboard — or just click">
+    </form>
+  </main>
+  <aside id="debug" hidden></aside>
+  <script type="module" src="/engine/runtime.js"></script>
+</body>
+</html>

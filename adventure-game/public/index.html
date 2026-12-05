@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Scenewright: adventure game studio</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%231f6feb'/%3E%3Cpath d='M4 12V4h5a2 2 0 010 4H4m4 0l3 4' stroke='%23fff' stroke-width='1.6' fill='none'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/css/base.css">
+  <style>
+    body { padding: 32px 20px 60px; }
+    .wrap { max-width: 980px; margin: 0 auto; }
+    header { display: flex; align-items: center; gap: 18px; margin-bottom: 28px; }
+    header canvas { width: 128px; height: 80px; border: 2px solid var(--line); border-radius: 6px; }
+    h1 { margin: 0; font: bold 34px/1 var(--mono); color: #ffe66d; text-shadow: 2px 2px 0 #b3261e; letter-spacing: 0.02em; }
+    header p { margin: 6px 0 0; color: var(--muted); }
+    .games { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 16px; }
+    .card { background: var(--bg2); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; }
+    .card canvas { width: 100%; aspect-ratio: 320 / 200; display: block; background: #000; }
+    .card .info { padding: 12px 14px; flex: 1; display: flex; flex-direction: column; gap: 6px; }
+    .card h2 { margin: 0; font: bold 18px var(--mono); }
+    .card h2 small { color: var(--muted); font-weight: normal; font-size: 13px; display: block; margin-top: 2px; }
+    .card p { margin: 0; color: var(--muted); font-size: 13px; flex: 1; }
+    .card .actions { display: flex; gap: 8px; margin-top: 6px; }
+    .card .actions a { flex: 1; text-align: center; text-decoration: none; padding: 7px; border-radius: 6px; border: 1px solid var(--line); color: var(--text); background: var(--bg3); }
+    .card .actions a.play { background: #1f6feb; border-color: #388bfd; color: #fff; }
+    .new { margin-top: 28px; background: var(--bg2); border: 1px dashed var(--line); border-radius: 10px; padding: 16px; }
+    .new form { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .new input { min-width: 180px; }
+    .err { color: var(--danger); margin-top: 8px; min-height: 1.2em; }
+    .how { margin-top: 28px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .how div { background: var(--bg2); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; }
+    .how b { color: var(--accent); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <canvas id="logo" class="pixel" width="64" height="40"></canvas>
+      <div>
+        <h1>SCENEWRIGHT</h1>
+        <p>Design and play point-and-click adventures in the classic 320×200 style. Pure Express + vanilla JS.</p>
+      </div>
+    </header>
+
+    <section class="games" id="games"><p class="muted">Loading games…</p></section>
+
+    <section class="new">
+      <strong>Start a new game</strong>
+      <p class="muted" style="margin:4px 0 10px">Creates a playable one-room game and opens it in the Designer.</p>
+      <form id="new-form">
+        <input id="new-title" placeholder="Title, e.g. The Lost Runbook" required maxlength="60">
+        <input id="new-id" placeholder="id (auto)" pattern="[a-z0-9][a-z0-9\-]{0,63}" title="lowercase letters, digits and dashes">
+        <select id="new-from"><option value="">Blank template</option></select>
+        <button class="primary" type="submit">Create &amp; open Designer</button>
+      </form>
+      <div class="err" id="new-err"></div>
+    </section>
+
+    <section class="how">
+      <div><b>1. Scenes.</b> Draw backgrounds from shapes at 320×200, set the walkable floor, and place props, people and exits.</div>
+      <div><b>2. Interactions.</b> For every Look / Use / Take / Talk, chain actions: say, give items, set flags, award points and change scenes.</div>
+      <div><b>3. Dialogue.</b> Branching conversations with conditional and once-only choices.</div>
+      <div><b>4. Playtest.</b> Jump into any scene with the debug panel, then share the <span class="mono">/play</span> link.</div>
+    </section>
+  </div>
+
+  <script type="module">
+    import { renderScene, drawActor } from '/shared/render.js';
+    import { slugify } from '/shared/schema.js';
+
+    const $ = (s) => document.querySelector(s);
+
+    // tiny animated logo: a walking adventurer
+    const logo = $('#logo').getContext('2d');
+    let f = 0;
+    setInterval(() => {
+      logo.fillStyle = '#1d3557'; logo.fillRect(0, 0, 64, 40);
+      logo.fillStyle = '#4a586a'; logo.fillRect(0, 30, 64, 10);
+      drawActor(logo, { shirt: '#2e7dd7', hair: '#3b2a1a', extras: ['lanyard'] }, 32, 38, 0.85, 'right', [1, 0, 2, 0][f++ % 4], false);
+    }, 160);
+
+    async function load() {
+      const list = await (await fetch('/api/games')).json();
+      const box = $('#games');
+      box.replaceChildren();
+      if (!list.length) box.innerHTML = '<p class="muted">No games yet. Create one below.</p>';
+      for (const g of list) {
+        const card = document.createElement('article');
+        card.className = 'card';
+        card.innerHTML = `
+          <canvas class="pixel" width="320" height="200"></canvas>
+          <div class="info">
+            <h2></h2>
+            <p></p>
+            <div class="actions">
+              <a class="play" href="/play/${g.id}">▶ Play</a>
+              <a href="/designer/${g.id}">✎ Design</a>
+            </div>
+          </div>`;
+        card.querySelector('h2').textContent = g.title;
+        if (g.subtitle) {
+          const small = document.createElement('small');
+          small.textContent = g.subtitle;
+          card.querySelector('h2').append(small);
+        }
+        card.querySelector('p').textContent = `${g.description || ''} (${g.scenes} scene${g.scenes === 1 ? '' : 's'})`;
+        box.append(card);
+        const opt = document.createElement('option');
+        opt.value = g.id; opt.textContent = `Copy of ${g.title}`;
+        $('#new-from').append(opt);
+        // thumbnail of the start scene
+        fetch(`/api/games/${g.id}`).then((r) => r.json()).then((game) => {
+          const c = card.querySelector('canvas').getContext('2d');
+          const draw = (t) => {
+            renderScene(c, game, game.settings.startScene, { time: t });
+            requestAnimationFrame(draw);
+          };
+          requestAnimationFrame(draw);
+        });
+      }
+    }
+
+    $('#new-title').addEventListener('input', (e) => {
+      const id = $('#new-id');
+      if (!id.dataset.touched) id.value = slugify(e.target.value, '');
+    });
+    $('#new-id').addEventListener('input', (e) => { e.target.dataset.touched = '1'; });
+
+    $('#new-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const title = $('#new-title').value.trim();
+      const id = $('#new-id').value.trim() || slugify(title, 'my-game');
+      const r = await fetch('/api/games', {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ id, title, from: $('#new-from').value || undefined }),
+      });
+      const body = await r.json();
+      if (!r.ok) { $('#new-err').textContent = body.error || 'Could not create the game.'; return; }
+      location.href = `/designer/${body.id}`;
+    });
+
+    load().catch((err) => { $('#games').textContent = `Could not load games: ${err.message}`; });
+  </script>
+</body>
+</html>
