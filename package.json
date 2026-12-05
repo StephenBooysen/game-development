@@ -1,0 +1,24 @@
+{
+  "name": "gameco-coza",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "run-all": "node scripts/run-all.js",
+    "build:all": "node scripts/run-all.js build",
+    "test:all": "node scripts/run-all.js test",
+    "install:all": "node scripts/run-all.js install",
+    "start:all": "node scripts/run-all.js start --parallel",
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/StephenBooysen/gameco-coza.git"
+  },
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/StephenBooysen/gameco-coza/issues"
+  },
+  "homepage": "https://github.com/StephenBooysen/gameco-coza#readme"
+}
