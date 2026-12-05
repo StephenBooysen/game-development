@@ -9,6 +9,7 @@
     "start": "node server.js",
     "dev": "node --watch server.js",
     "seed": "node scripts/seed-sample.js",
+    "seed:vesper": "node scripts/seed-vesper.js",
     "test": "node --test test/*.test.js"
   },
   "engines": { "node": ">=20" },

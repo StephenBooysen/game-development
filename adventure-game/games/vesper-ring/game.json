@@ -1,0 +1,4747 @@
+{
+  "format": "scenewright/1",
+  "id": "vesper-ring",
+  "meta": {
+    "title": "Breach at Vesper Ring",
+    "subtitle": "A Space Station Adventure",
+    "author": "Scenewright Samples",
+    "description": "Vesper Ring turns slowly around a gas giant, with eleven hundred people asleep in its spokes. A micrometeoroid has opened Sector Four to vacuum. You are the night maintenance tech on duty, and Iris Kade in Flight Control is counting on you. Get the power back, seal the hole from outside, and bring the air back before it is too late.",
+    "maxScore": 0,
+    "ranks": [
+      {
+        "min": 0,
+        "title": "Passenger"
+      },
+      {
+        "min": 30,
+        "title": "Maintenance Tech"
+      },
+      {
+        "min": 55,
+        "title": "Hull Technician"
+      },
+      {
+        "min": 80,
+        "title": "Hero of the Ring"
+      }
+    ]
+  },
+  "settings": {
+    "startScene": "quarters",
+    "player": "player",
+    "walkSpeed": 64,
+    "onStart": [
+      {
+        "type": "sound",
+        "sound": "alarm"
+      },
+      {
+        "type": "say",
+        "text": "ALERT. SECTOR FOUR HULL BREACH. SPOKE PRESSURE: FALLING."
+      },
+      {
+        "type": "say",
+        "text": "Ren, you're on the rota. Get up. Flight Control wants you, now."
+      }
+    ],
+    "hud": [
+      {
+        "label": "Sector 4",
+        "var": "sectorStatus"
+      }
+    ]
+  },
+  "defaults": {
+    "look": "It's {name}. Nothing special, which is a relief.",
+    "lookScene": "You look around. Everything is bolted down.",
+    "take": "You can't take that. It's either bolted down or it's live.",
+    "use": "Nothing happens.",
+    "useItem": "That doesn't work, and nothing in the manual suggests it should.",
+    "talk": "{name} has nothing to say. Not right now.",
+    "blocked": "You can't go that way right now."
+  },
+  "variables": {
+    "sectorStatus": {
+      "type": "text",
+      "initial": "VACUUM",
+      "description": "Shown on the HUD."
+    },
+    "talkedIris": {
+      "type": "bool",
+      "initial": false,
+      "description": "Has had the briefing."
+    },
+    "gotCoffee": {
+      "type": "bool",
+      "initial": false,
+      "description": "Poured the coffee for Iris."
+    },
+    "powerOn": {
+      "type": "bool",
+      "initial": false,
+      "description": "Airlock power restored."
+    },
+    "patchSealed": {
+      "type": "bool",
+      "initial": false,
+      "description": "Sealant is on the back of the patch plate."
+    },
+    "sealed": {
+      "type": "bool",
+      "initial": false,
+      "description": "Breach sealed from outside."
+    },
+    "finaleDone": {
+      "type": "bool",
+      "initial": false,
+      "description": "The final scene with Iris has played."
+    },
+    "iris_trust": {
+      "type": "number",
+      "initial": 0,
+      "description": "Goes up for kindness (coffee, asking how she is). Changes Iris's finale."
+    },
+    "iris_smitten": {
+      "type": "bool",
+      "initial": false,
+      "description": "Iris has fallen for you."
+    }
+  },
+  "characters": {
+    "player": {
+      "name": "Ren",
+      "color": "#9fd8ff",
+      "appearance": {
+        "skin": "#c68642",
+        "hair": "#2b1d14",
+        "hairStyle": "curly",
+        "shirt": "#e76f51",
+        "pants": "#264653",
+        "shoes": "#222222",
+        "outfit": "shirt",
+        "extras": [
+          "lanyard"
+        ]
+      }
+    },
+    "iris": {
+      "name": "Iris Kade",
+      "color": "#f4a6c6",
+      "appearance": {
+        "skin": "#f1c27d",
+        "hair": "#5a2d82",
+        "hairStyle": "long",
+        "shirt": "#1d3557",
+        "pants": "#14213d",
+        "shoes": "#111111",
+        "outfit": "uniform",
+        "extras": [
+          "headset"
+        ]
+      }
+    },
+    "hollis": {
+      "name": "Hollis Brandt",
+      "color": "#b5c7d6",
+      "appearance": {
+        "skin": "#8d5524",
+        "hair": "#8a8a8a",
+        "hairStyle": "bald",
+        "shirt": "#4a3b2a",
+        "pants": "#2b2b2b",
+        "shoes": "#0b0b0b",
+        "outfit": "jacket",
+        "jacket": "#4a3b2a",
+        "extras": [
+          "cap",
+          "beard"
+        ]
+      }
+    }
+  },
+  "items": {
+    "lockout": {
+      "name": "Lockout Key",
+      "icon": "🔑",
+      "aliases": [
+        "key",
+        "lockout",
+        "padlock key"
+      ],
+      "description": "A brass key on a red tag: \"K. KADE. DO NOT LOSE.\"",
+      "interactions": []
+    },
+    "wrench": {
+      "name": "Spanner",
+      "icon": "🔧",
+      "aliases": [
+        "spanner",
+        "wrench"
+      ],
+      "description": "A heavy adjustable spanner. Sensible.",
+      "interactions": []
+    },
+    "sealant": {
+      "name": "Sealant Canister",
+      "icon": "🧴",
+      "aliases": [
+        "sealant",
+        "canister",
+        "foam"
+      ],
+      "description": "Emergency hull sealant. It expands to forty times its volume and takes its job very seriously.",
+      "interactions": []
+    },
+    "patch": {
+      "name": "Hull Patch Plate",
+      "icon": "🟫",
+      "aliases": [
+        "patch",
+        "plate"
+      ],
+      "description": "A steel plate, stamped SPARE. It is not spare any more.",
+      "interactions": [
+        {
+          "verb": "use",
+          "item": "sealant",
+          "actions": [
+            {
+              "type": "if",
+              "if": [
+                {
+                  "type": "var",
+                  "key": "patchSealed",
+                  "op": "==",
+                  "value": false
+                }
+              ],
+              "then": [
+                {
+                  "type": "setVar",
+                  "key": "patchSealed",
+                  "value": true
+                },
+                {
+                  "type": "removeItem",
+                  "item": "sealant"
+                },
+                {
+                  "type": "score",
+                  "points": 10,
+                  "key": "sealPlate"
+                },
+                {
+                  "type": "sound",
+                  "sound": "success"
+                },
+                {
+                  "type": "say",
+                  "text": "You bead the sealant around the back of the plate. The foam starts to bloom."
+                }
+              ],
+              "else": [
+                {
+                  "type": "say",
+                  "text": "It is already sealed."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "coffee": {
+      "name": "Coffee",
+      "icon": "☕",
+      "aliases": [
+        "coffee",
+        "cup",
+        "mug"
+      ],
+      "description": "Black, hot, and very much meant for Iris.",
+      "interactions": []
+    },
+    "suit": {
+      "name": "EVA Suit",
+      "icon": "🧑‍🚀",
+      "aliases": [
+        "suit",
+        "eva",
+        "spacesuit"
+      ],
+      "description": "A hard-shell maintenance suit. Pressure: green.",
+      "interactions": []
+    },
+    "tether": {
+      "name": "Safety Tether",
+      "icon": "🪢",
+      "aliases": [
+        "tether",
+        "line",
+        "rope",
+        "clip"
+      ],
+      "description": "30 metres of orange line with a clip that has never once failed. Clip it on before you go outside.",
+      "interactions": []
+    }
+  },
+  "dialogues": {
+    "iris": {
+      "name": "Iris: briefing",
+      "start": "root",
+      "nodes": {
+        "root": {
+          "lines": [
+            {
+              "speaker": "iris",
+              "text": "Ren. Good, you're here. Sector Four has been in vacuum for eleven minutes."
+            },
+            {
+              "speaker": "iris",
+              "text": "A micrometeoroid went through the hull. Automation sealed the spoke, and the breaker in Engineering tripped with it. The airlock needs power to cycle, so nobody can get out there to fix it."
+            },
+            {
+              "speaker": "iris",
+              "text": "The breaker is locked out. I have the key, and I'm giving it to you. Don't lose it, I am not getting another from Operations."
+            }
+          ],
+          "actions": [
+            {
+              "type": "setVar",
+              "key": "talkedIris",
+              "value": true
+            },
+            {
+              "type": "giveItem",
+              "item": "lockout"
+            },
+            {
+              "type": "score",
+              "points": 5,
+              "key": "briefing"
+            }
+          ],
+          "next": "menu"
+        },
+        "again": {
+          "lines": [
+            {
+              "speaker": "iris",
+              "text": "Still here? Go and get that breaker running."
+            }
+          ],
+          "next": "menu"
+        },
+        "menu": {
+          "lines": [],
+          "choices": [
+            {
+              "id": "plan",
+              "text": "What do I need to do?",
+              "once": false,
+              "goto": "plan"
+            },
+            {
+              "id": "hold",
+              "text": "How are you holding up?",
+              "once": true,
+              "actions": [
+                {
+                  "type": "addVar",
+                  "key": "iris_trust",
+                  "amount": 1
+                },
+                {
+                  "type": "score",
+                  "points": 5,
+                  "key": "askIris"
+                }
+              ],
+              "goto": "hold"
+            },
+            {
+              "id": "bye",
+              "text": "I'm on it.",
+              "once": false,
+              "goto": ""
+            }
+          ]
+        },
+        "plan": {
+          "lines": [
+            {
+              "speaker": "iris",
+              "text": "Power the airlock from Engineering. Suit up, clip on the tether. Take the spare plate off the wall and seal it. Then patch the hole from outside. And come back in one piece, Ren."
+            }
+          ],
+          "next": "menu"
+        },
+        "hold": {
+          "lines": [
+            {
+              "speaker": "iris",
+              "text": "Honestly? My sister Mara lives in Sector Four. Her bunk is at the far end, under the hydroponics."
+            },
+            {
+              "speaker": "iris",
+              "text": "She's asleep, and so is everyone out there. They don't know yet. So no, I'm not holding up great. Don't make me say it twice."
+            }
+          ],
+          "next": "menu"
+        }
+      }
+    },
+    "hollis": {
+      "name": "Hollis: engineering",
+      "start": "root",
+      "nodes": {
+        "root": {
+          "lines": [
+            {
+              "speaker": "hollis",
+              "text": "Don't mind the leg. Went over a cable tray this morning. The reactor's fine, and the breaker's tripped on a load fault."
+            },
+            {
+              "speaker": "hollis",
+              "text": "The padlock on it is Iris's, and so is the key. The spanner's on the rack, and the spare plate's bolted to the wall. Unbolt it, seal it, go outside. Simple. Simple is the only thing I trust at three in the morning."
+            }
+          ],
+          "next": "menu"
+        },
+        "again": {
+          "lines": [
+            {
+              "speaker": "hollis",
+              "text": "Spanner on the rack. Plate on the wall. Go on."
+            }
+          ],
+          "next": "menu"
+        },
+        "menu": {
+          "lines": [],
+          "choices": [
+            {
+              "id": "bad",
+              "text": "How bad is the hole?",
+              "once": false,
+              "goto": "bad"
+            },
+            {
+              "id": "bye",
+              "text": "Thanks, Hollis.",
+              "once": false,
+              "goto": ""
+            }
+          ]
+        },
+        "bad": {
+          "lines": [
+            {
+              "speaker": "hollis",
+              "text": "About the size of a bin lid. Six compartments have lost their air, and the spoke's bunks are full. Bad enough that I'm not going to make a joke about it."
+            }
+          ],
+          "next": "menu"
+        }
+      }
+    },
+    "irisRadio": {
+      "name": "Iris: radio",
+      "start": "root",
+      "nodes": {
+        "root": {
+          "lines": [
+            {
+              "speaker": "iris",
+              "text": "Ren? Pressure's climbing in Sector Four. It's holding."
+            },
+            {
+              "speaker": "iris",
+              "text": "...Don't you dare die on me out there. Get back inside, in one piece, where I can yell at you properly."
+            }
+          ]
+        }
+      }
+    },
+    "finale": {
+      "name": "Iris: finale",
+      "start": "root",
+      "nodes": {
+        "root": {
+          "lines": [
+            {
+              "speaker": "",
+              "text": "Flight Control is quiet for the first time all night. Iris has stopped pretending to watch the screens."
+            },
+            {
+              "speaker": "iris",
+              "text": "Sector Four's pressure is nominal. Eleven hundred people are still asleep, and when they wake up they'll never know how close it was."
+            },
+            {
+              "speaker": "iris",
+              "text": "You did that."
+            },
+            {
+              "speaker": "iris",
+              "text": "I spent the whole night telling myself not to notice you. It didn't work."
+            },
+            {
+              "speaker": "iris",
+              "text": "I think I'm falling for you, Ren. That is extremely inconvenient."
+            }
+          ],
+          "next": "menu"
+        },
+        "menu": {
+          "lines": [],
+          "choices": [
+            {
+              "id": "warm",
+              "text": "I brought you coffee for a reason, Iris.",
+              "if": [
+                {
+                  "type": "var",
+                  "key": "iris_trust",
+                  "op": ">=",
+                  "value": 2
+                }
+              ],
+              "once": false,
+              "goto": "yes"
+            },
+            {
+              "id": "coffee",
+              "text": "Then let's get coffee. I know a machine that's only mostly broken.",
+              "once": false,
+              "goto": "yes"
+            }
+          ]
+        },
+        "yes": {
+          "lines": [
+            {
+              "speaker": "iris",
+              "text": "Only if you bring the coffee. And only if you stop calling it \"mostly broken.\""
+            },
+            {
+              "speaker": "iris",
+              "text": "Welcome to the Ring, Ren. Stay for the next shift."
+            }
+          ],
+          "actions": [
+            {
+              "type": "setVar",
+              "key": "iris_smitten",
+              "value": true
+            },
+            {
+              "type": "score",
+              "points": 10,
+              "key": "finale"
+            },
+            {
+              "type": "setVar",
+              "key": "finaleDone",
+              "value": true
+            }
+          ]
+        }
+      }
+    }
+  },
+  "scenes": {
+    "quarters": {
+      "name": "Crew Quarters",
+      "description": "Your bunk, your locker, and a porthole full of gas giant. The alarm light pulses red over the door.",
+      "bgColor": "#05070b",
+      "background": [
+        {
+          "name": "Wall",
+          "type": "rect",
+          "x": 0,
+          "y": 0,
+          "w": 320,
+          "h": 122,
+          "fill": "#2a3644",
+          "fill2": "#1f2934",
+          "texture": "panel",
+          "texAlpha": 0.2
+        },
+        {
+          "name": "Ceiling",
+          "type": "rect",
+          "x": 0,
+          "y": 0,
+          "w": 320,
+          "h": 10,
+          "fill": "#141b24"
+        },
+        {
+          "name": "Floor",
+          "type": "rect",
+          "x": 0,
+          "y": 122,
+          "w": 320,
+          "h": 78,
+          "fill": "#262c35",
+          "fill2": "#1a1e25",
+          "texture": "metal",
+          "texAlpha": 0.25
+        },
+        {
+          "type": "grid",
+          "x": 0,
+          "y": 122,
+          "w": 320,
+          "h": 78,
+          "cols": 10,
+          "rows": 4,
+          "vanish": 0.5,
+          "stroke": "#10151c",
+          "lw": 1
+        },
+        {
+          "name": "Alarm light",
+          "type": "ellipse",
+          "x": 150,
+          "y": 3,
+          "w": 22,
+          "h": 4,
+          "fill": "#ff3b30",
+          "blink": 900
+        },
+        {
+          "type": "light",
+          "x": 124,
+          "y": -12,
+          "w": 74,
+          "h": 40,
+          "color": "#ff3b30",
+          "intensity": 0.45,
+          "blend": "screen",
+          "pulse": 1200,
+          "name": "Alarm glow"
+        },
+        {
+          "type": "ellipse",
+          "x": 189,
+          "y": 7,
+          "w": 54,
+          "h": 54,
+          "fill": "#8fa3b8",
+          "fill2": "#55657a",
+          "name": "Porthole frame"
+        },
+        {
+          "type": "ellipse",
+          "x": 192,
+          "y": 10,
+          "w": 48,
+          "h": 48,
+          "fill": "#03050b",
+          "fill2": "#0a1330",
+          "name": "Porthole view"
+        },
+        {
+          "type": "ellipse",
+          "x": 196,
+          "y": 32,
+          "w": 40,
+          "h": 26,
+          "fill": "#c9955a",
+          "fill2": "#7a4b2a",
+          "texture": "stripes",
+          "texColor": "#5a3a20",
+          "texAlpha": 0.22,
+          "name": "Gas giant"
+        },
+        {
+          "type": "ellipse",
+          "x": 200,
+          "y": 42.92,
+          "w": 32,
+          "h": 2.6,
+          "fill": "#e8c48f",
+          "alpha": 0.35
+        },
+        {
+          "type": "ellipse",
+          "x": 202,
+          "y": 49.16,
+          "w": 28,
+          "h": 2.08,
+          "fill": "#8c5a33",
+          "alpha": 0.4
+        },
+        {
+          "type": "particles",
+          "x": 195,
+          "y": 13,
+          "w": 42,
+          "h": 40,
+          "kind": "twinkle",
+          "count": 6,
+          "color": "#ffffff",
+          "speed": 0.6,
+          "size": 1,
+          "name": "Stars"
+        },
+        {
+          "type": "light",
+          "x": 214,
+          "y": 14,
+          "w": 36,
+          "h": 36,
+          "color": "#8fb4ff",
+          "intensity": 0.12,
+          "blend": "screen",
+          "name": "Porthole glow"
+        },
+        {
+          "type": "rect",
+          "x": 20,
+          "y": 74,
+          "w": 84,
+          "h": 4,
+          "fill": "#4b5a6b"
+        },
+        {
+          "name": "Mattress",
+          "type": "rect",
+          "x": 22,
+          "y": 62,
+          "w": 80,
+          "h": 14,
+          "fill": "#2e7d6b",
+          "fill2": "#1f5a4d"
+        },
+        {
+          "type": "rect",
+          "x": 26,
+          "y": 56,
+          "w": 22,
+          "h": 8,
+          "fill": "#dfe6ee",
+          "fill2": "#b8c3cf"
+        },
+        {
+          "type": "rect",
+          "x": 20,
+          "y": 78,
+          "w": 4,
+          "h": 40,
+          "fill": "#3a4654"
+        },
+        {
+          "type": "rect",
+          "x": 100,
+          "y": 78,
+          "w": 4,
+          "h": 40,
+          "fill": "#3a4654"
+        },
+        {
+          "type": "shadow",
+          "x": 14,
+          "y": 116,
+          "w": 96,
+          "h": 10,
+          "color": "#000000",
+          "intensity": 0.5
+        },
+        {
+          "type": "rect",
+          "x": 125,
+          "y": 57,
+          "w": 40,
+          "h": 65,
+          "fill": "#0b1016",
+          "name": "Door frame"
+        },
+        {
+          "type": "rect",
+          "x": 128,
+          "y": 60,
+          "w": 34,
+          "h": 62,
+          "fill": "#4a5a6e",
+          "fill2": "#28343f",
+          "texture": "panel",
+          "texAlpha": 0.2,
+          "name": "Door"
+        },
+        {
+          "type": "line",
+          "points": [
+            [
+              145,
+              62
+            ],
+            [
+              145,
+              120
+            ]
+          ],
+          "stroke": "#1b232c",
+          "lw": 1
+        },
+        {
+          "type": "rect",
+          "x": 156,
+          "y": 91,
+          "w": 2,
+          "h": 6,
+          "fill": "#c3cbd5"
+        },
+        {
+          "type": "rect",
+          "x": 126,
+          "y": 49,
+          "w": 38,
+          "h": 8,
+          "fill": "#0b1016"
+        },
+        {
+          "type": "text",
+          "x": 145,
+          "y": 51,
+          "text": "CORRIDOR",
+          "size": 5,
+          "fill": "#e8edf2",
+          "align": "center",
+          "font": "pixel"
+        },
+        {
+          "type": "rect",
+          "x": 260,
+          "y": 58,
+          "w": 46,
+          "h": 64,
+          "fill": "#4f6175",
+          "fill2": "#3a4a5c",
+          "stroke": "#26303c",
+          "lw": 1,
+          "name": "Locker"
+        },
+        {
+          "type": "line",
+          "points": [
+            [
+              264,
+              64
+            ],
+            [
+              264,
+              116
+            ]
+          ],
+          "stroke": "#3a4654",
+          "lw": 1,
+          "alpha": 0.6
+        },
+        {
+          "type": "rect",
+          "x": 298,
+          "y": 88,
+          "w": 2,
+          "h": 8,
+          "fill": "#d0d6dd"
+        },
+        {
+          "type": "text",
+          "x": 283,
+          "y": 66,
+          "text": "REN-07",
+          "size": 5,
+          "fill": "#e8edf2",
+          "align": "center",
+          "font": "pixel"
+        },
+        {
+          "name": "Poster",
+          "type": "rect",
+          "x": 56,
+          "y": 26,
+          "w": 42,
+          "h": 30,
+          "fill": "#0f2a3a",
+          "stroke": "#2ec4b6",
+          "lw": 1
+        },
+        {
+          "type": "text",
+          "x": 77,
+          "y": 31,
+          "text": "EAT.",
+          "size": 5,
+          "fill": "#e8edf2",
+          "align": "center",
+          "font": "pixel"
+        },
+        {
+          "type": "text",
+          "x": 77,
+          "y": 39,
+          "text": "SLEEP.",
+          "size": 5,
+          "fill": "#e8edf2",
+          "align": "center",
+          "font": "pixel"
+        },
+        {
+          "type": "text",
+          "x": 77,
+          "y": 47,
+          "text": "PATCH.",
+          "size": 5,
+          "fill": "#ffb703",
+          "align": "center",
+          "font": "pixel"
+        },
+        {
+          "name": "Intercom",
+          "type": "rect",
+          "x": 166,
+          "y": 72,
+          "w": 18,
+          "h": 14,
+          "fill": "#1b2430",
+          "stroke": "#4b5a6b",
+          "lw": 1
+        },
+        {
+          "type": "ellipse",
+          "x": 172,
+          "y": 76,
+          "w": 4,
+          "h": 4,
+          "fill": "#3ddc84",
+          "blink": 1400
+        }
+      ],
+      "lighting": {
+        "ambient": "#ff9a8a",
+        "strength": 0.14,
+        "vignette": 0.3
+      },
+      "objects": [
+        {
+          "id": "bunk",
+          "name": "Your Bunk",
+          "kind": "prop",
+          "x": 16,
+          "y": 56,
+          "w": 92,
+          "h": 66,
+          "aliases": [
+            "bed",
+            "mattress"
+          ],
+          "layer": "back",
+          "description": "Your bunk. Still warm from the three hours of sleep you got.",
+          "art": [],
+          "interactions": [
+            {
+              "verb": "use",
+              "actions": [
+                {
+                  "type": "say",
+                  "text": "You lie down for a second. The alarm politely disagrees."
+                }
+              ]
+            },
+            {
+              "verb": "take",
+              "actions": [
+                {
+                  "type": "say",
+                  "text": "It's bolted to the frame. You're not that kind of tech."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "porthole",
+          "name": "Porthole",
+          "kind": "prop",
+          "x": 184,
+          "y": 6,
+          "w": 64,
+          "h": 58,
+          "aliases": [
+            "window",
+            "view",
+            "porthole",
+            "planet",
+            "gas giant"
+          ],
+          "layer": "back",
+          "approach": false,
+          "description": "A gas giant turns slowly outside. Somewhere on the far side of the ring, something is venting into space.",
+          "art": [],
+          "interactions": [
+            {
+              "verb": "look",
+              "actions": [
+                {
+                  "type": "say",
+                  "text": "Banded clouds, a thin line of frost drifting off the ring, and a faint red flicker where Sector Four should be."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "locker",
+          "name": "Your Locker",
+          "kind": "prop",
+          "x": 260,
+          "y": 58,
+          "w": 46,
+          "h": 64,
+          "aliases": [
+            "locker",
+            "cupboard"
+          ],
+          "layer": "back",
+          "description": "Your locker. A flight jacket, two spare socks, and a laminated card that says ON-CALL.",
+          "art": [],
+          "interactions": [
+            {
+              "verb": "take",
+              "actions": [
+                {
+                  "type": "say",
+                  "text": "It's locked. Your code is still your birthday. Nobody has changed it since orientation."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "intercom",
+          "name": "Intercom",
+          "kind": "prop",
+          "x": 164,
+          "y": 70,
+          "w": 22,
+          "h": 18,
+          "aliases": [
+            "intercom",
+            "speaker",
+            "panel"
+          ],
+          "layer": "back",
+          "description": "The intercom is still crackling.",
+          "art": [],
+          "interactions": [
+            {
+              "verb": "talk",
+              "actions": [
+                {
+                  "type": "say",
+                  "text": "The intercom crackles. \"Ren, it's Flight Control. Get up here. Now. Please.\" (It's the please that frightens you.)"
+                }
+              ]
+            },
+            {
+              "verb": "use",
+              "actions": [
+                {
+                  "type": "say",
+                  "text": "You press the call button. It answers with a hiss and a second, quieter alarm."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "exits": [
+        {
+          "id": "toCorridor",
+          "name": "Corridor",
+          "x": 128,
+          "y": 60,
+          "w": 34,
+          "h": 62,
+          "to": "corridor",
+          "spawn": {
+            "x": 28,
+            "y": 132,
+            "facing": "up"
+          },
+          "walkTo": {
+            "x": 145,
+            "y": 132
+          },
+          "arrow": "up",
+          "description": "The sliding door to the spine corridor."
+        }
+      ],
+      "onFirstEnter": [],
+      "onEnter": [],
+      "walkArea": {
+        "polygon": [
+          [
+            2,
+            128
+          ],
+          [
+            318,
+            128
+          ],
+          [
+            318,
+            196
+          ],
+          [
+            2,
+            196
+          ]
+        ],
+        "blockers": []
+      },
+      "scale": {
+        "farY": 126,
+        "far": 0.78,
+        "nearY": 196,
+        "near": 1
+      },
+      "spawn": {
+        "x": 160,
+        "y": 172,
+        "facing": "up"
+      }
+    },
+    "corridor": {
+      "name": "Ring Spine Corridor",
+      "description": "The spine corridor runs round the station in a long curve. Doors to Quarters, Flight Control and Engineering, and a hazard-striped hatch to Sector Four.",
+      "bgColor": "#05070b",
+      "background": [
+        {
+          "name": "Wall",
+          "type": "rect",
+          "x": 0,
+          "y": 0,
+          "w": 320,
+          "h": 122,
+          "fill": "#2e3b4b",
+          "fill2": "#243040",
+          "texture": "panel",
+          "texAlpha": 0.2
+        },
+        {
+          "name": "Ceiling",
+          "type": "rect",
+          "x": 0,
+          "y": 0,
+          "w": 320,
+          "h": 12,
+          "fill": "#141b24"
+        },
+        {
+          "type": "rect",
+          "x": 40,
+          "y": 3,
+          "w": 40,
+          "h": 4,
+          "fill": "#dfe9f5",
+          "name": "Light"
+        },
+        {
+          "type": "light",
+          "x": 20,
+          "y": -10,
+          "w": 80,
+          "h": 36,
+          "color": "#dfe9f5",
+          "intensity": 0.32,
+          "blend": "screen",
+          "name": "Light glow"
+        },
+        {
+          "type": "rect",
+          "x": 150,
+          "y": 3,
+          "w": 40,
+          "h": 4,
+          "fill": "#dfe9f5",
+          "name": "Light"
+        },
+        {
+          "type": "light",
+          "x": 130,
+          "y": -10,
+          "w": 80,
+          "h": 36,
+          "color": "#dfe9f5",
+          "intensity": 0.32,
+          "blend": "screen",
+          "name": "Light glow"
+        },
+        {
+          "type": "rect",
+          "x": 260,
+          "y": 3,
+          "w": 40,
+          "h": 4,
+          "fill": "#dfe9f5",
+          "name": "Light"
+        },
+        {
+          "type": "light",
+          "x": 240,
+          "y": -10,
+          "w": 80,
+          "h": 36,
+          "color": "#dfe9f5",
+          "intensity": 0.32,
+          "blend": "screen",
+          "name": "Light glow"
+        },
+        {
+          "name": "Floor",
+          "type": "rect",
+          "x": 0,
+          "y": 122,
+          "w": 320,
+          "h": 78,
+          "fill": "#2a2f38",
+          "fill2": "#1b1f26",
+          "texture": "metal",
+          "texAlpha": 0.25
+        },
+        {
+          "type": "grid",
+          "x": 0,
+          "y": 122,
+          "w": 320,
+          "h": 78,
+          "cols": 12,
+          "rows": 5,
+          "vanish": 0.55,
+          "stroke": "#0f141b",
+          "lw": 1
+        },
+        {
+          "type": "rect",
+          "x": 62,
+          "y": 30,
+          "w": 196,
+          "h": 26,
+          "fill": "#03050b",
+          "fill2": "#0a1330",
+          "name": "Window"
+        },
+        {
+          "type": "particles",
+          "x": 64,
+          "y": 32,
+          "w": 192,
+          "h": 22,
+          "kind": "twinkle",
+          "count": 16,
+          "color": "#ffffff",
+          "speed": 0.6,
+          "size": 1,
+          "name": "Stars"
+        },
+        {
+          "type": "ellipse",
+          "x": 206,
+          "y": 36,
+          "w": 44,
+          "h": 18,
+          "fill": "#c9955a",
+          "fill2": "#7a4b2a",
+          "texture": "stripes",
+          "texColor": "#5a3a20",
+          "texAlpha": 0.22,
+          "name": "Gas giant"
+        },
+        {
+          "type": "ellipse",
+          "x": 210.4,
+          "y": 43.56,
+          "w": 35.2,
+          "h": 1.8,
+          "fill": "#e8c48f",
+          "alpha": 0.35
+        },
+        {
+          "type": "ellipse",
+          "x": 212.6,
+          "y": 47.88,
+          "w": 30.799999999999997,
+          "h": 1.44,
+          "fill": "#8c5a33",
+          "alpha": 0.4
+        },
+        {
+          "type": "rect",
+          "x": 60,
+          "y": 28,
+          "w": 200,
+          "h": 2,
+          "fill": "#55657a"
+        },
+        {
+          "name": "Wall trim",
+          "type": "rect",
+          "x": 0,
+          "y": 118,
+          "w": 320,
+          "h": 4,
+          "fill": "#3a4a5c"
+        },
+        {
+          "type": "rect",
+          "x": 7,
+          "y": 63,
+          "w": 42,
+          "h": 59,
+          "fill": "#0b1016",
+          "name": "Door frame"
+        },
+        {
+          "type": "rect",
+          "x": 10,
+          "y": 66,
+          "w": 36,
+          "h": 56,
+          "fill": "#4a5a6e",
+          "fill2": "#28343f",
+          "texture": "panel",
+          "texAlpha": 0.2,
+          "name": "Door"
+        },
+        {
+          "type": "line",
+          "points": [
+            [
+              28,
+              68
+            ],
+            [
+              28,
+              120
+            ]
+          ],
+          "stroke": "#1b232c",
+          "lw": 1
+        },
+        {
+          "type": "rect",
+          "x": 40,
+          "y": 94,
+          "w": 2,
+          "h": 6,
+          "fill": "#c3cbd5"
+        },
+        {
+          "type": "rect",
+          "x": 8,
+          "y": 55,
+          "w": 40,
+          "h": 8,
+          "fill": "#0b1016"
+        },
+        {
+          "type": "text",
+          "x": 28,
+          "y": 57,
+          "text": "QUARTERS",
+          "size": 5,
+          "fill": "#e8edf2",
+          "align": "center",
+          "font": "pixel"
+        },
+        {
+          "type": "rect",
+          "x": 97,
+          "y": 63,
+          "w": 46,
+          "h": 59,
+          "fill": "#0b1016",
+          "name": "Door frame"
+        },
+        {
+          "type": "rect",
+          "x": 100,
+          "y": 66,
+          "w": 40,
+          "h": 56,
+          "fill": "#2c4a63",
+          "fill2": "#28343f",
+          "texture": "panel",
+          "texAlpha": 0.2,
+          "name": "Door"
+        },
+        {
+          "type": "line",
+          "points": [
+            [
+              120,
+              68
+            ],
+            [
+              120,
+              120
+            ]
+          ],
+          "stroke": "#1b232c",
+          "lw": 1
+        },
+        {
+          "type": "rect",
+          "x": 134,
+          "y": 94,
+          "w": 2,
+          "h": 6,
+          "fill": "#c3cbd5"
+        },
+        {
+          "type": "rect",
+          "x": 98,
+          "y": 55,
+          "w": 44,
+          "h": 8,
+          "fill": "#0b1016"
+        },
+        {
+          "type": "text",
+          "x": 120,
+          "y": 57,
+          "text": "FLIGHT CONTROL",
+          "size": 5,
+          "fill": "#e8edf2",
+          "align": "center",
+          "font": "pixel"
+        },
+        {
+          "type": "rect",
+          "x": 193,
+          "y": 63,
+          "w": 46,
+          "h": 59,
+          "fill": "#0b1016",
+          "name": "Door frame"
+        },
+        {
+          "type": "rect",
+          "x": 196,
+          "y": 66,
+          "w": 40,
+          "h": 56,
+          "fill": "#5a4a3c",
+          "fill2": "#28343f",
+          "texture": "panel",
+          "texAlpha": 0.2,
+          "name": "Door"
+        },
+        {
+          "type": "line",
+          "points": [
+            [
+              216,
+              68
+            ],
+            [
+              216,
+              120
+            ]
+          ],
+          "stroke": "#1b232c",
+          "lw": 1
+        },
+        {
+          "type": "rect",
+          "x": 230,
+          "y": 94,
+          "w": 2,
+          "h": 6,
+          "fill": "#c3cbd5"
+        },
+        {
+          "type": "rect",
+          "x": 194,
+          "y": 55,
+          "w": 44,
+          "h": 8,
+          "fill": "#0b1016"
+        },
+        {
+          "type": "text",
+          "x": 216,
+          "y": 57,
+          "text": "ENGINEERING",
+          "size": 5,
+          "fill": "#e8edf2",
+          "align": "center",
+          "font": "pixel"
+        },
+        {
+          "type": "rect",
+          "x": 259,
+          "y": 63,
+          "w": 52,
+          "h": 60,
+          "fill": "#2b2f36",
+          "name": "Sector Four hatch frame"
+        },
+        {
+          "type": "rect",
+          "x": 259,
+          "y": 102,
+          "w": 52,
+          "h": 21,
+          "fill": "#f2b705",
+          "texture": "stripes",
+          "texColor": "#1b1b1b",
+          "texAlpha": 0.9,
+          "name": "Hazard band"
+        },
+        {
+          "type": "text",
+          "x": 285,
+          "y": 72,
+          "text": "SECTOR 4",
+          "size": 5,
+          "fill": "#f2b705",
+          "align": "center",
+          "font": "pixel"
+        },
+        {
+          "type": "rect",
+          "x": 275,
+          "y": 80,
+          "w": 20,
+          "h": 14,
+          "fill": "#1b1f27"
+        },
+        {
+          "type": "ellipse",
+          "x": 282,
+          "y": 84,
+          "w": 6,
+          "h": 6,
+          "fill": "#ff3b30",
+          "blink": 800
+        },
+        {
+          "type": "light",
+          "x": 252,
+          "y": 58,
+          "w": 66,
+          "h": 58,
+          "color": "#ff3b30",
+          "intensity": 0.36,
+          "blend": "screen",
+          "pulse": 1500,
+          "name": "Hatch lamp glow"
+        },
+        {
+          "name": "Extinguisher",
+          "type": "rect",
+          "x": 176,
+          "y": 92,
+          "w": 7,
+          "h": 14,
+          "fill": "#d62828"
+        },
+        {
+          "type": "rect",
+          "x": 178,
+          "y": 88,
+          "w": 3,
+          "h": 4,
+          "fill": "#222222"
+        },
+        {
+          "name": "Notice",
+          "type": "rect",
+          "x": 160,
+          "y": 72,
+          "w": 14,
+          "h": 16,
+          "fill": "#e9e4d0",
+          "stroke": "#8a7a50",
+          "lw": 1
+        },
+        {
+          "type": "text",
+          "x": 167,
+          "y": 76,
+          "text": "NO",
+          "size": 4,
+          "fill": "#1b1b1b",
+          "align": "center",
+          "font": "pixel"
+        },
+        {
+          "type": "text",
+          "x": 167,
+          "y": 83,
+          "text": "LOUNGING",
+          "size": 3,
+          "fill": "#1b1b1b",
+          "align": "center",
+          "font": "pixel"
+        },
+        {
+          "type": "shadow",
+          "x": 0,
+          "y": 120,
+          "w": 320,
+          "h": 6,
+          "color": "#000000",
+          "intensity": 0.35
+        }
+      ],
+      "lighting": {
+        "ambient": "#8fb4ff",
+        "strength": 0.14,
+        "vignette": 0.3
+      },
+      "objects": [
+        {
+          "id": "extinguisher",
+          "name": "Fire Extinguisher",
+          "kind": "prop",
+          "x": 174,
+          "y": 90,
+          "w": 12,
+          "h": 18,
+          "aliases": [
+            "extinguisher",
+            "fire extinguisher"
+          ],
+          "layer": "back",
+          "description": "A red extinguisher, inspected last month. The sticker says so.",
+          "art": [],
+          "interactions": [
+            {
+              "verb": "take",
+              "actions": [
+                {
+                  "type": "say",
+                  "text": "Not an emergency yet. Let's keep it that way."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "notice",
+          "name": "Notice Board",
+          "kind": "prop",
+          "x": 158,
+          "y": 70,
+          "w": 18,
+          "h": 20,
+          "aliases": [
+            "notice",
+            "sign",
+            "board"
+          ],
+          "layer": "back",
+          "description": "NO LOUNGING IN THE SPINE. Someone has added: \"EXCEPT IRIS, HER CHAIR IS FASTER.\"",
+          "art": [],
+          "interactions": [
+            {
+              "verb": "look",
+              "actions": [
+                {
+                  "type": "say",
+                  "text": "NO LOUNGING IN THE SPINE. Someone added: \"EXCEPT IRIS, HER CHAIR IS FASTER.\""
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "hatchRed",
+          "name": "Sector Four Hatch",
+          "kind": "prop",
+          "x": 259,
+          "y": 63,
+          "w": 52,
+          "h": 60,
+          "aliases": [
+            "hatch",
+            "sector four",
+            "sector 4",
+            "airlock",
+            "red light"
+          ],
+          "layer": "back",
+          "walkTo": {
+            "x": 285,
+            "y": 134,
+            "facing": "up"
+          },
+          "description": "SECTOR FOUR AIRLOCK. The panel says NO POWER and, below it, VACUUM BEYOND.",
+          "art": [],
+          "interactions": [
+            {
+              "verb": "use",
+              "actions": [
+                {
+                  "type": "say",
+                  "text": "Nothing happens. The hatch is dead until the airlock has power."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "hatchGreen",
+          "name": "Sector Four Hatch",
+          "kind": "prop",
+          "x": 259,
+          "y": 63,
+          "w": 52,
+          "h": 60,
+          "aliases": [
+            "hatch",
+            "sector four",
+            "sector 4",
+            "airlock"
+          ],
+          "layer": "back",
+          "hidden": true,
+          "walkTo": {
+            "x": 285,
+            "y": 134,
+            "facing": "up"
+          },
+          "description": "SECTOR FOUR AIRLOCK. The panel is green, the hatch is live, and it is waiting for a suit.",
+          "art": [
+            {
+              "type": "light",
+              "x": 252,
+              "y": 58,
+              "w": 66,
+              "h": 58,
+              "color": "#3ddc84",
+              "intensity": 0.34,
+              "blend": "screen",
+              "name": "Hatch lamp glow"
+            },
+            {
+              "type": "rect",
+              "x": 275,
+              "y": 80,
+              "w": 20,
+              "h": 14,
+              "fill": "#1b1f27"
+            },
+            {
+              "type": "ellipse",
+              "x": 282,
+              "y": 84,
+              "w": 6,
+              "h": 6,
+              "fill": "#3ddc84"
+            }
+          ],
+          "interactions": []
+        }
+      ],
+      "exits": [
+        {
+          "id": "toQuarters",
+          "name": "Quarters",
+          "x": 10,
+          "y": 66,
+          "w": 36,
+          "h": 56,
+          "to": "quarters",
+          "spawn": {
+            "x": 145,
+            "y": 128,
+            "facing": "up"
+          },
+          "walkTo": {
+            "x": 28,
+            "y": 132
+          },
+          "arrow": "up",
+          "description": "Your quarters."
+        },
+        {
+          "id": "toCommand",
+          "name": "Flight Control",
+          "x": 100,
+          "y": 66,
+          "w": 40,
+          "h": 56,
+          "to": "command",
+          "spawn": {
+            "x": 30,
+            "y": 132,
+            "facing": "right"
+          },
+          "walkTo": {
+            "x": 120,
+            "y": 132
+          },
+          "arrow": "up",
+          "description": "Flight Control. The door hums at you."
+        },
+        {
+          "id": "toEngineering",
+          "name": "Engineering",
+          "x": 196,
+          "y": 66,
+          "w": 40,
+          "h": 56,
+          "to": "engineering",
+          "spawn": {
+            "x": 296,
+            "y": 132,
+            "facing": "left"
+          },
+          "walkTo": {
+            "x": 216,
+            "y": 132
+          },
+          "arrow": "up",
+          "description": "Engineering. You can hear the reactor from here."
+        },
+        {
+          "id": "toAirlock",
+          "name": "Sector Four Airlock",
+          "x": 259,
+          "y": 63,
+          "w": 52,
+          "h": 60,
+          "to": "airlock",
+          "spawn": {
+            "x": 44,
+            "y": 132,
+            "facing": "right"
+          },
+          "walkTo": {
+            "x": 285,
+            "y": 134
+          },
+          "arrow": "up",
+          "description": "The Sector Four airlock.",
+          "if": [
+            {
+              "type": "var",
+              "key": "powerOn",
+              "op": "==",
+              "value": true
+            }
+          ],
+          "blocked": [
+            {
+              "type": "say",
+              "text": "The hatch is dead. The panel says NO POWER. Engineering has the breaker."
+            }
+          ]
+        }
+      ],
+      "onFirstEnter": [],
+      "onEnter": [],
+      "walkArea": {
+        "polygon": [
+          [
+            2,
+            128
+          ],
+          [
+            318,
+            128
+          ],
+          [
+            318,
+            196
+          ],
+          [
+            2,
+            196
+          ]
+        ],
+        "blockers": []
+      },
+      "scale": {
+        "farY": 126,
+        "far": 0.78,
+        "nearY": 196,
+        "near": 1
+      },
+      "spawn": {
+        "x": 160,
+        "y": 172,
+        "facing": "up"
+      }
+    },
+    "command": {
+      "name": "Flight Control",
+      "description": "The ring map fills the far wall. Sector Four is red and flashing. Iris is at her console.",
+      "bgColor": "#05070b",
+      "background": [
+        {
+          "name": "Wall",
+          "type": "rect",
+          "x": 0,
+          "y": 0,
+          "w": 320,
+          "h": 124,
+          "fill": "#1d2a3a",
+          "fill2": "#152030",
+          "texture": "panel",
+          "texAlpha": 0.2
+        },
+        {
+          "name": "Ceiling",
+          "type": "rect",
+          "x": 0,
+          "y": 0,
+          "w": 320,
+          "h": 10,
+          "fill": "#101822"
+        },
+        {
+          "name": "Floor",
+          "type": "rect",
+          "x": 0,
+          "y": 124,
+          "w": 320,
+          "h": 74,
+          "fill": "#202a36",
+          "fill2": "#151c25",
+          "texture": "tiles",
+          "texAlpha": 0.25
+        },
+        {
+          "type": "grid",
+          "x": 0,
+          "y": 124,
+          "w": 320,
+          "h": 74,
+          "cols": 12,
+          "rows": 4,
+          "vanish": 0.5,
+          "stroke": "#0d131b",
+          "lw": 1
+        },
+        {
+          "type": "light",
+          "x": 60,
+          "y": 14,
+          "w": 200,
+          "h": 80,
+          "color": "#2ec4b6",
+          "intensity": 0.22,
+          "blend": "screen",
+          "name": "Display glow"
+        },
+        {
+          "name": "Door",
+          "type": "rect",
+          "x": 0,
+          "y": 66,
+          "w": 26,
+          "h": 58,
+          "fill": "#243040",
+          "stroke": "#0b1016",
+          "lw": 1
+        },
+        {
+          "type": "rect",
+          "x": 20,
+          "y": 90,
+          "w": 6,
+          "h": 2,
+          "fill": "#c3cbd5"
+        },
+        {
+          "name": "Counter",
+          "type": "rect",
+          "x": 40,
+          "y": 102,
+          "w": 240,
+          "h": 20,
+          "fill": "#2b3644",
+          "fill2": "#1d2631",
+          "texture": "metal",
+          "texAlpha": 0.2
+        },
+        {
+          "name": "Counter top",
+          "type": "rect",
+          "x": 40,
+          "y": 100,
+          "w": 240,
+          "h": 3,
+          "fill": "#55657a"
+        },
+        {
+          "type": "shadow",
+          "x": 40,
+          "y": 120,
+          "w": 240,
+          "h": 8,
+          "color": "#000000",
+          "intensity": 0.4
+        },
+        {
+          "type": "rect",
+          "x": 66,
+          "y": 88,
+          "w": 34,
+          "h": 14,
+          "fill": "#0b1a22",
+          "stroke": "#2ec4b6",
+          "lw": 1,
+          "name": "Console screen"
+        },
+        {
+          "type": "rect",
+          "x": 68,
+          "y": 90,
+          "w": 30,
+          "h": 10,
+          "fill": "#06262c",
+          "texture": "scanlines",
+          "texColor": "#000000",
+          "texAlpha": 0.35
+        },
+        {
+          "type": "line",
+          "points": [
+            [
+              70,
+              97
+            ],
+            [
+              76,
+              93
+            ],
+            [
+              82,
+              95
+            ],
+            [
+              90,
+              91
+            ],
+            [
+              96,
+              92
+            ]
+          ],
+          "stroke": "#2ec4b6",
+          "lw": 1,
+          "alpha": 0.7
+        },
+        {
+          "type": "rect",
+          "x": 150,
+          "y": 88,
+          "w": 34,
+          "h": 14,
+          "fill": "#0b1a22",
+          "stroke": "#2ec4b6",
+          "lw": 1,
+          "name": "Console screen"
+        },
+        {
+          "type": "rect",
+          "x": 152,
+          "y": 90,
+          "w": 30,
+          "h": 10,
+          "fill": "#06262c",
+          "texture": "scanlines",
+          "texColor": "#000000",
+          "texAlpha": 0.35
+        },
+        {
+          "type": "line",
+          "points": [
+            [
+              154,
+              97
+            ],
+            [
+              160,
+              93
+            ],
+            [
+              166,
+              95
+            ],
+            [
+              174,
+              91
+            ],
+            [
+              180,
+              92
+            ]
+          ],
+          "stroke": "#2ec4b6",
+          "lw": 1,
+          "alpha": 0.7
+        },
+        {
+          "type": "rect",
+          "x": 226,
+          "y": 88,
+          "w": 34,
+          "h": 14,
+          "fill": "#0b1a22",
+          "stroke": "#2ec4b6",
+          "lw": 1,
+          "name": "Console screen"
+        },
+        {
+          "type": "rect",
+          "x": 228,
+          "y": 90,
+          "w": 30,
+          "h": 10,
+          "fill": "#06262c",
+          "texture": "scanlines",
+          "texColor": "#000000",
+          "texAlpha": 0.35
+        },
+        {
+          "type": "line",
+          "points": [
+            [
+              230,
+              97
+            ],
+            [
+              236,
+              93
+            ],
+            [
+              242,
+              95
+            ],
+            [
+              250,
+              91
+            ],
+            [
+              256,
+              92
+            ]
+          ],
+          "stroke": "#2ec4b6",
+          "lw": 1,
+          "alpha": 0.7
+        },
+        {
+          "type": "rect",
+          "x": 258,
+          "y": 60,
+          "w": 22,
+          "h": 26,
+          "fill": "#2b2b2b",
+          "fill2": "#1a1a1a",
+          "name": "Coffee maker"
+        },
+        {
+          "type": "rect",
+          "x": 261,
+          "y": 63,
+          "w": 16,
+          "h": 6,
+          "fill": "#111111"
+        },
+        {
+          "type": "ellipse",
+          "x": 266,
+          "y": 75,
+          "w": 8,
+          "h": 4,
+          "fill": "#ffb703",
+          "blink": 1800
+        },
+        {
+          "name": "Notice",
+          "type": "rect",
+          "x": 20,
+          "y": 40,
+          "w": 16,
+          "h": 18,
+          "fill": "#e9e4d0"
+        }
+      ],
+      "lighting": {
+        "ambient": "#2a4a6a",
+        "strength": 0.32,
+        "vignette": 0.38
+      },
+      "objects": [
+        {
+          "id": "display",
+          "name": "Ring Map",
+          "kind": "prop",
+          "x": 40,
+          "y": 14,
+          "w": 240,
+          "h": 70,
+          "aliases": [
+            "display",
+            "map",
+            "screen",
+            "ring map",
+            "monitor",
+            "wall"
+          ],
+          "layer": "back",
+          "approach": false,
+          "description": "The ring map. Sector Four is red and flashing.",
+          "art": [
+            {
+              "type": "rect",
+              "x": 40,
+              "y": 14,
+              "w": 240,
+              "h": 70,
+              "fill": "#071a26",
+              "fill2": "#04111b",
+              "name": "Map screen"
+            },
+            {
+              "type": "rect",
+              "x": 42,
+              "y": 16,
+              "w": 236,
+              "h": 66,
+              "fill": "#0a2233",
+              "texture": "scanlines",
+              "texColor": "#000000",
+              "texAlpha": 0.3
+            },
+            {
+              "type": "ellipse",
+              "x": 70,
+              "y": 22,
+              "w": 180,
+              "h": 58,
+              "stroke": "#2ec4b6",
+              "lw": 1,
+              "name": "Ring"
+            },
+            {
+              "type": "ellipse",
+              "x": 90,
+              "y": 28,
+              "w": 140,
+              "h": 46,
+              "stroke": "#2ec4b6",
+              "lw": 1,
+              "alpha": 0.5,
+              "name": "Ring inner"
+            },
+            {
+              "type": "rect",
+              "x": 218,
+              "y": 54,
+              "w": 16,
+              "h": 9,
+              "fill": "#7a0f14",
+              "name": "Sector 4 tag"
+            },
+            {
+              "type": "text",
+              "x": 226,
+              "y": 56,
+              "text": "S4",
+              "size": 6,
+              "fill": "#ffdddd",
+              "align": "center",
+              "font": "pixel",
+              "blink": 700
+            },
+            {
+              "type": "text",
+              "x": 56,
+              "y": 20,
+              "text": "RING MAP",
+              "size": 5,
+              "fill": "#7fd3ff",
+              "align": "left",
+              "font": "pixel"
+            },
+            {
+              "type": "text",
+              "x": 56,
+              "y": 76,
+              "text": "SECTOR 4: VACUUM",
+              "size": 5,
+              "fill": "#ff8a80",
+              "align": "left",
+              "font": "pixel",
+              "blink": 900
+            }
+          ],
+          "interactions": [
+            {
+              "verb": "look",
+              "actions": [
+                {
+                  "type": "score",
+                  "points": 5,
+                  "key": "seeBreach"
+                },
+                {
+                  "type": "say",
+                  "text": "SECTOR 4: VACUUM. The hull is open, the air loss is climbing, and the lock is dead. Nobody is in the spoke. Yet."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "coffeeMaker",
+          "name": "Coffee Maker",
+          "kind": "prop",
+          "x": 258,
+          "y": 60,
+          "w": 22,
+          "h": 26,
+          "aliases": [
+            "coffee",
+            "coffee maker",
+            "machine",
+            "pot"
+          ],
+          "layer": "back",
+          "description": "A coffee maker that has seen better decades.",
+          "art": [],
+          "interactions": [
+            {
+              "verb": "take",
+              "actions": [
+                {
+                  "type": "if",
+                  "if": [
+                    {
+                      "type": "var",
+                      "key": "gotCoffee",
+                      "op": "==",
+                      "value": false
+                    }
+                  ],
+                  "then": [
+                    {
+                      "type": "setVar",
+                      "key": "gotCoffee",
+                      "value": true
+                    },
+                    {
+                      "type": "giveItem",
+                      "item": "coffee"
+                    },
+                    {
+                      "type": "say",
+                      "text": "You pour a cup. It smells like it might restart a reactor. It is for Iris."
+                    }
+                  ],
+                  "else": [
+                    {
+                      "type": "say",
+                      "text": "The pot is empty. Iris got the last cup, and then she got a second one."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "verb": "use",
+              "actions": [
+                {
+                  "type": "say",
+                  "text": "It hisses at you, which feels personal."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "iris",
+          "name": "Iris Kade",
+          "kind": "actor",
+          "x": 176,
+          "y": 130,
+          "w": 0,
+          "h": 0,
+          "character": "iris",
+          "dir": "up",
+          "aliases": [
+            "iris",
+            "kade",
+            "flight controller",
+            "woman",
+            "her"
+          ],
+          "layer": "sort",
+          "description": "Iris Kade, flight controller. Headset on, hair tied back, and a face that has not slept since the alarm.",
+          "interactions": [
+            {
+              "verb": "talk",
+              "actions": [
+                {
+                  "type": "if",
+                  "if": [
+                    {
+                      "type": "var",
+                      "key": "talkedIris",
+                      "op": "==",
+                      "value": false
+                    }
+                  ],
+                  "then": [
+                    {
+                      "type": "dialogue",
+                      "dialogue": "iris"
+                    }
+                  ],
+                  "else": [
+                    {
+                      "type": "dialogue",
+                      "dialogue": "iris",
+                      "node": "again"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "verb": "use",
+              "actions": [
+                {
+                  "type": "say",
+                  "speaker": "iris",
+                  "text": "You try to hand her a sensor. She gives you a look that says no."
+                }
+              ]
+            },
+            {
+              "verb": "use",
+              "item": "coffee",
+              "actions": [
+                {
+                  "type": "removeItem",
+                  "item": "coffee"
+                },
+                {
+                  "type": "addVar",
+                  "key": "iris_trust",
+                  "amount": 1
+                },
+                {
+                  "type": "score",
+                  "points": 5,
+                  "key": "coffee"
+                },
+                {
+                  "type": "say",
+                  "speaker": "iris",
+                  "text": "She takes the cup in both hands. \"You remembered. Don't make a habit of being useful.\""
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "exits": [
+        {
+          "id": "toCorridor",
+          "name": "Corridor",
+          "x": 0,
+          "y": 66,
+          "w": 26,
+          "h": 58,
+          "to": "corridor",
+          "spawn": {
+            "x": 118,
+            "y": 132,
+            "facing": "up"
+          },
+          "walkTo": {
+            "x": 26,
+            "y": 132
+          },
+          "arrow": "left",
+          "description": "The door back to the spine corridor."
+        }
+      ],
+      "onFirstEnter": [],
+      "onEnter": [
+        {
+          "type": "if",
+          "if": [
+            {
+              "type": "var",
+              "key": "sealed",
+              "op": "==",
+              "value": true
+            },
+            {
+              "type": "var",
+              "key": "finaleDone",
+              "op": "==",
+              "value": false
+            }
+          ],
+          "then": [
+            {
+              "type": "dialogue",
+              "dialogue": "finale"
+            },
+            {
+              "type": "win",
+              "title": "Breach Sealed",
+              "text": "Sector Four is holding, and the air is back in the spoke.\n\nIris Kade has stopped pretending she is not smiling. Vesper Ring stays up for another shift, and so, it turns out, do you."
+            }
+          ],
+          "else": []
+        }
+      ],
+      "walkArea": {
+        "polygon": [
+          [
+            2,
+            124
+          ],
+          [
+            318,
+            124
+          ],
+          [
+            318,
+            196
+          ],
+          [
+            2,
+            196
+          ]
+        ],
+        "blockers": []
+      },
+      "scale": {
+        "farY": 128,
+        "far": 0.78,
+        "nearY": 196,
+        "near": 1
+      },
+      "spawn": {
+        "x": 60,
+        "y": 170,
+        "facing": "up"
+      }
+    },
+    "engineering": {
+      "name": "Engineering",
+      "description": "The reactor hums in its cage. A tool rack, a spare hull plate on the wall, and the breaker cabinet that is keeping the airlock dead.",
+      "bgColor": "#05070b",
+      "background": [
+        {
+          "name": "Wall",
+          "type": "rect",
+          "x": 0,
+          "y": 0,
+          "w": 320,
+          "h": 124,
+          "fill": "#2b2f38",
+          "fill2": "#1f232a",
+          "texture": "panel",
+          "texAlpha": 0.22
+        },
+        {
+          "name": "Ceiling",
+          "type": "rect",
+          "x": 0,
+          "y": 0,
+          "w": 320,
+          "h": 10,
+          "fill": "#12161c"
+        },
+        {
+          "type": "line",
+          "points": [
+            [
+              0,
+              14
+            ],
+            [
+              320,
+              14
+            ]
+          ],
+          "stroke": "#3d4652",
+          "lw": 3
+        },
+        {
+          "type": "line",
+          "points": [
+            [
+              0,
+              22
+            ],
+            [
+              320,
+              22
+            ]
+          ],
+          "stroke": "#8a5a2b",
+          "lw": 2
+        },
+        {
+          "type": "line",
+          "points": [
+            [
+              0,
+              30
+            ],
+            [
+              320,
+              30
+            ]
+          ],
+          "stroke": "#3d4652",
+          "lw": 2
+        },
+        {
+          "name": "Floor",
+          "type": "rect",
+          "x": 0,
+          "y": 124,
+          "w": 320,
+          "h": 74,
+          "fill": "#262c35",
+          "fill2": "#1a1e25",
+          "texture": "metal",
+          "texAlpha": 0.3
+        },
+        {
+          "type": "grid",
+          "x": 0,
+          "y": 124,
+          "w": 320,
+          "h": 74,
+          "cols": 12,
+          "rows": 4,
+          "vanish": 0.5,
+          "stroke": "#10151c",
+          "lw": 1
+        },
+        {
+          "type": "rect",
+          "x": 0,
+          "y": 118,
+          "w": 320,
+          "h": 4,
+          "fill": "#f2b705",
+          "texture": "stripes",
+          "texColor": "#1b1b1b",
+          "texAlpha": 0.9,
+          "name": "Hazard band"
+        },
+        {
+          "type": "light",
+          "x": 104,
+          "y": 20,
+          "w": 112,
+          "h": 116,
+          "color": "#5ab8ff",
+          "intensity": 0.36,
+          "blend": "screen",
+          "pulse": 2400,
+          "name": "Reactor halo"
+        },
+        {
+          "name": "Reactor body",
+          "type": "rect",
+          "x": 124,
+          "y": 26,
+          "w": 72,
+          "h": 90,
+          "fill": "#3a4450",
+          "fill2": "#262e38",
+          "texture": "metal",
+          "texAlpha": 0.25
+        },
+        {
+          "type": "ellipse",
+          "x": 124,
+          "y": 20,
+          "w": 72,
+          "h": 12,
+          "fill": "#4d5865",
+          "fill2": "#3a4450"
+        },
+        {
+          "type": "ellipse",
+          "x": 132,
+          "y": 52,
+          "w": 56,
+          "h": 46,
+          "fill": "#ff7a1a",
+          "fill2": "#ff3d00",
+          "grad": "radial",
+          "name": "Core glow"
+        },
+        {
+          "type": "line",
+          "points": [
+            [
+              124,
+              60
+            ],
+            [
+              196,
+              60
+            ]
+          ],
+          "stroke": "#5a6470",
+          "lw": 1
+        },
+        {
+          "type": "line",
+          "points": [
+            [
+              124,
+              84
+            ],
+            [
+              196,
+              84
+            ]
+          ],
+          "stroke": "#5a6470",
+          "lw": 1
+        },
+        {
+          "type": "shadow",
+          "x": 114,
+          "y": 114,
+          "w": 92,
+          "h": 10,
+          "color": "#000000",
+          "intensity": 0.5
+        },
+        {
+          "type": "rect",
+          "x": 236,
+          "y": 40,
+          "w": 52,
+          "h": 84,
+          "fill": "#4b5563",
+          "fill2": "#353d49",
+          "texture": "metal",
+          "texAlpha": 0.3,
+          "stroke": "#222831",
+          "lw": 1,
+          "name": "Breaker cabinet"
+        },
+        {
+          "type": "rect",
+          "x": 244,
+          "y": 50,
+          "w": 14,
+          "h": 8,
+          "fill": "#3ddc84"
+        },
+        {
+          "type": "rect",
+          "x": 244,
+          "y": 62,
+          "w": 14,
+          "h": 8,
+          "fill": "#3ddc84"
+        },
+        {
+          "type": "rect",
+          "x": 244,
+          "y": 74,
+          "w": 14,
+          "h": 8,
+          "fill": "#2b3340"
+        },
+        {
+          "type": "rect",
+          "x": 244,
+          "y": 86,
+          "w": 14,
+          "h": 8,
+          "fill": "#3ddc84"
+        },
+        {
+          "type": "rect",
+          "x": 262,
+          "y": 92,
+          "w": 16,
+          "h": 14,
+          "fill": "#2b3340",
+          "stroke": "#111",
+          "lw": 1
+        },
+        {
+          "type": "rect",
+          "x": 266,
+          "y": 86,
+          "w": 2,
+          "h": 8,
+          "fill": "#ff3b30",
+          "name": "Tripped lever"
+        },
+        {
+          "type": "rect",
+          "x": 264,
+          "y": 98,
+          "w": 10,
+          "h": 8,
+          "fill": "#f2b705",
+          "name": "Padlock"
+        },
+        {
+          "type": "ellipse",
+          "x": 265,
+          "y": 94,
+          "w": 8,
+          "h": 6,
+          "stroke": "#c3cbd5",
+          "lw": 1,
+          "name": "Shackle"
+        },
+        {
+          "type": "particles",
+          "x": 240,
+          "y": 100,
+          "w": 44,
+          "h": 10,
+          "kind": "sparks",
+          "count": 5,
+          "color": "#ffb703",
+          "speed": 0.7,
+          "size": 1,
+          "name": "Breaker sparks"
+        },
+        {
+          "type": "rect",
+          "x": 12,
+          "y": 36,
+          "w": 62,
+          "h": 74,
+          "fill": "#3d4652",
+          "fill2": "#2b323c",
+          "stroke": "#1b2028",
+          "lw": 1,
+          "name": "Tool rack"
+        },
+        {
+          "type": "rect",
+          "x": 16,
+          "y": 42,
+          "w": 54,
+          "h": 2,
+          "fill": "#6b7480"
+        },
+        {
+          "type": "rect",
+          "x": 16,
+          "y": 64,
+          "w": 54,
+          "h": 2,
+          "fill": "#6b7480"
+        },
+        {
+          "type": "rect",
+          "x": 16,
+          "y": 86,
+          "w": 54,
+          "h": 2,
+          "fill": "#6b7480"
+        },
+        {
+          "type": "rect",
+          "x": 14,
+          "y": 92,
+          "w": 52,
+          "h": 30,
+          "fill": "#7a8694",
+          "fill2": "#55606c",
+          "stroke": "#2a3038",
+          "lw": 1,
+          "name": "Spare plate"
+        },
+        {
+          "type": "text",
+          "x": 40,
+          "y": 98,
+          "text": "SPARE",
+          "size": 5,
+          "fill": "#e9e4d0",
+          "align": "center",
+          "font": "pixel"
+        },
+        {
+          "type": "ellipse",
+          "x": 18,
+          "y": 96,
+          "w": 4,
+          "h": 4,
+          "fill": "#2a3038"
+        },
+        {
+          "type": "ellipse",
+          "x": 60,
+          "y": 96,
+          "w": 4,
+          "h": 4,
+          "fill": "#2a3038"
+        },
+        {
+          "type": "ellipse",
+          "x": 18,
+          "y": 118,
+          "w": 4,
+          "h": 4,
+          "fill": "#2a3038"
+        },
+        {
+          "type": "ellipse",
+          "x": 60,
+          "y": 118,
+          "w": 4,
+          "h": 4,
+          "fill": "#2a3038"
+        },
+        {
+          "type": "rect",
+          "x": 144,
+          "y": 116,
+          "w": 16,
+          "h": 3,
+          "fill": "#55606c"
+        },
+        {
+          "type": "rect",
+          "x": 151,
+          "y": 119,
+          "w": 2,
+          "h": 8,
+          "fill": "#55606c"
+        }
+      ],
+      "lighting": {
+        "ambient": "#ffb070",
+        "strength": 0.14,
+        "vignette": 0.26
+      },
+      "objects": [
+        {
+          "id": "reactor",
+          "name": "Reactor Core",
+          "kind": "prop",
+          "x": 104,
+          "y": 20,
+          "w": 112,
+          "h": 116,
+          "aliases": [
+            "reactor",
+            "core",
+            "glow"
+          ],
+          "layer": "back",
+          "approach": false,
+          "description": "The reactor core. Blue halo, orange heart, and nothing about it is reassuring.",
+          "art": [],
+          "interactions": [
+            {
+              "verb": "look",
+              "actions": [
+                {
+                  "type": "say",
+                  "text": "The reactor is humming with a steady blue glow. It is the most reliable thing on the station. Please let it stay that way."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "breaker",
+          "name": "Breaker Cabinet",
+          "kind": "prop",
+          "x": 236,
+          "y": 40,
+          "w": 52,
+          "h": 84,
+          "aliases": [
+            "breaker",
+            "cabinet",
+            "panel",
+            "padlock",
+            "breaker cabinet"
+          ],
+          "layer": "back",
+          "walkTo": {
+            "x": 252,
+            "y": 134,
+            "facing": "up"
+          },
+          "description": "Breaker 4-C: TRIPPED. The padlock has a tag: LOCKOUT, K. KADE.",
+          "art": [],
+          "interactions": [
+            {
+              "verb": "look",
+              "actions": [
+                {
+                  "type": "say",
+                  "text": "Breaker 4-C is tripped. The padlock tag says LOCKOUT, K. KADE. Iris has the key."
+                }
+              ]
+            },
+            {
+              "verb": "take",
+              "actions": [
+                {
+                  "type": "say",
+                  "text": "It's bolted into the cabinet. Also, it's live. Don't."
+                }
+              ]
+            },
+            {
+              "verb": "use",
+              "actions": [
+                {
+                  "type": "say",
+                  "text": "The padlock is holding the lever down. You need a key."
+                }
+              ]
+            },
+            {
+              "verb": "use",
+              "item": "lockout",
+              "actions": [
+                {
+                  "type": "if",
+                  "if": [
+                    {
+                      "type": "var",
+                      "key": "powerOn",
+                      "op": "==",
+                      "value": false
+                    }
+                  ],
+                  "then": [
+                    {
+                      "type": "setVar",
+                      "key": "powerOn",
+                      "value": true
+                    },
+                    {
+                      "type": "setVar",
+                      "key": "sectorStatus",
+                      "value": "VACUUM - AIRLOCK LIVE"
+                    },
+                    {
+                      "type": "removeItem",
+                      "item": "lockout"
+                    },
+                    {
+                      "type": "score",
+                      "points": 10,
+                      "key": "power"
+                    },
+                    {
+                      "type": "sound",
+                      "sound": "success"
+                    },
+                    {
+                      "type": "say",
+                      "text": "The padlock opens with a satisfying click. You throw the breaker. Somewhere up the spine, a green lamp lights up."
+                    },
+                    {
+                      "type": "hide",
+                      "scene": "corridor",
+                      "object": "hatchRed"
+                    },
+                    {
+                      "type": "show",
+                      "scene": "corridor",
+                      "object": "hatchGreen"
+                    }
+                  ],
+                  "else": [
+                    {
+                      "type": "say",
+                      "text": "The breaker is already on. The airlock is live."
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "spanner",
+          "name": "Spanner",
+          "kind": "prop",
+          "x": 30,
+          "y": 52,
+          "w": 32,
+          "h": 30,
+          "aliases": [
+            "spanner",
+            "wrench",
+            "tool",
+            "rack",
+            "tools"
+          ],
+          "layer": "back",
+          "description": "A spanner, hanging on the rack with the other tools.",
+          "art": [],
+          "interactions": [
+            {
+              "verb": "take",
+              "actions": [
+                {
+                  "type": "giveItem",
+                  "item": "wrench"
+                },
+                {
+                  "type": "hide",
+                  "object": "spanner"
+                },
+                {
+                  "type": "say",
+                  "text": "You take the spanner. It is heavier than it looks, which is how you know it is the right one."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "sealant",
+          "name": "Sealant Canister",
+          "kind": "prop",
+          "x": 80,
+          "y": 92,
+          "w": 14,
+          "h": 22,
+          "aliases": [
+            "sealant",
+            "canister",
+            "foam",
+            "can"
+          ],
+          "layer": "back",
+          "description": "A squat orange canister labelled HULL SEALANT, EMERGENCY.",
+          "art": [
+            {
+              "type": "rect",
+              "x": 0,
+              "y": 4,
+              "w": 14,
+              "h": 18,
+              "fill": "#ff8c00",
+              "fill2": "#c25e00"
+            },
+            {
+              "type": "rect",
+              "x": 3,
+              "y": 0,
+              "w": 8,
+              "h": 4,
+              "fill": "#55606c"
+            },
+            {
+              "type": "rect",
+              "x": 2,
+              "y": 9,
+              "w": 10,
+              "h": 4,
+              "fill": "#fff3d6"
+            }
+          ],
+          "interactions": [
+            {
+              "verb": "take",
+              "actions": [
+                {
+                  "type": "giveItem",
+                  "item": "sealant"
+                },
+                {
+                  "type": "hide",
+                  "object": "sealant"
+                },
+                {
+                  "type": "say",
+                  "text": "Emergency hull sealant. It is not for the faint of heart, or for the faint of anything."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "plate",
+          "name": "Spare Plate",
+          "kind": "prop",
+          "x": 14,
+          "y": 92,
+          "w": 52,
+          "h": 30,
+          "aliases": [
+            "plate",
+            "spare plate",
+            "patch",
+            "hull plate",
+            "bolts"
+          ],
+          "layer": "back",
+          "description": "A spare hull plate, bolted to the wall with four bolts. Someone wrote SPARE on it, and then, hopefully, forgot.",
+          "art": [],
+          "interactions": [
+            {
+              "verb": "take",
+              "actions": [
+                {
+                  "type": "say",
+                  "text": "It's bolted to the wall with four bolts. You'd need something to undo them."
+                }
+              ]
+            },
+            {
+              "verb": "use",
+              "item": "wrench",
+              "actions": [
+                {
+                  "type": "giveItem",
+                  "item": "patch"
+                },
+                {
+                  "type": "hide",
+                  "object": "plate"
+                },
+                {
+                  "type": "score",
+                  "points": 5,
+                  "key": "patchTaken"
+                },
+                {
+                  "type": "say",
+                  "text": "Four bolts, one spanner, and a lot of muttering. The plate comes free in your hands."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "hollis",
+          "name": "Hollis Brandt",
+          "kind": "actor",
+          "x": 152,
+          "y": 134,
+          "w": 0,
+          "h": 0,
+          "character": "hollis",
+          "dir": "right",
+          "aliases": [
+            "hollis",
+            "brandt",
+            "chief",
+            "engineer",
+            "chief engineer",
+            "him"
+          ],
+          "layer": "sort",
+          "description": "Hollis Brandt, chief engineer. Leg in a splint, cap pulled down, and a coffee that has been cold since 02:00.",
+          "interactions": [
+            {
+              "verb": "talk",
+              "actions": [
+                {
+                  "type": "if",
+                  "if": [
+                    {
+                      "type": "var",
+                      "key": "talkedIris",
+                      "op": "==",
+                      "value": false
+                    }
+                  ],
+                  "then": [
+                    {
+                      "type": "dialogue",
+                      "dialogue": "hollis"
+                    }
+                  ],
+                  "else": [
+                    {
+                      "type": "dialogue",
+                      "dialogue": "hollis",
+                      "node": "again"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "exits": [
+        {
+          "id": "toCorridor",
+          "name": "Corridor",
+          "x": 286,
+          "y": 80,
+          "w": 32,
+          "h": 44,
+          "to": "corridor",
+          "spawn": {
+            "x": 216,
+            "y": 132,
+            "facing": "up"
+          },
+          "walkTo": {
+            "x": 296,
+            "y": 132
+          },
+          "arrow": "right",
+          "description": "The door back to the spine."
+        }
+      ],
+      "onFirstEnter": [],
+      "onEnter": [],
+      "walkArea": {
+        "polygon": [
+          [
+            2,
+            128
+          ],
+          [
+            318,
+            128
+          ],
+          [
+            318,
+            196
+          ],
+          [
+            2,
+            196
+          ]
+        ],
+        "blockers": []
+      },
+      "scale": {
+        "farY": 126,
+        "far": 0.78,
+        "nearY": 196,
+        "near": 1
+      },
+      "spawn": {
+        "x": 220,
+        "y": 176,
+        "facing": "up"
+      }
+    },
+    "airlock": {
+      "name": "Sector Four Airlock",
+      "description": "A cold grey airlock. The suit lockers are on the left. The outer hatch, with its big wheel, is on the right.",
+      "bgColor": "#05070b",
+      "background": [
+        {
+          "name": "Wall",
+          "type": "rect",
+          "x": 0,
+          "y": 0,
+          "w": 320,
+          "h": 124,
+          "fill": "#34404f",
+          "fill2": "#26303c",
+          "texture": "panel",
+          "texAlpha": 0.22
+        },
+        {
+          "name": "Ceiling",
+          "type": "rect",
+          "x": 0,
+          "y": 0,
+          "w": 320,
+          "h": 10,
+          "fill": "#141b24"
+        },
+        {
+          "type": "light",
+          "x": 90,
+          "y": 2,
+          "w": 140,
+          "h": 16,
+          "color": "#ff3b30",
+          "intensity": 0.28,
+          "blend": "screen",
+          "pulse": 1800,
+          "name": "Warning strip glow"
+        },
+        {
+          "type": "rect",
+          "x": 0,
+          "y": 6,
+          "w": 320,
+          "h": 3,
+          "fill": "#f2b705",
+          "texture": "stripes",
+          "texColor": "#1b1b1b",
+          "texAlpha": 0.7,
+          "name": "Warning strip"
+        },
+        {
+          "name": "Floor",
+          "type": "rect",
+          "x": 0,
+          "y": 124,
+          "w": 320,
+          "h": 74,
+          "fill": "#2a2f38",
+          "fill2": "#1b1f26",
+          "texture": "metal",
+          "texAlpha": 0.25
+        },
+        {
+          "type": "grid",
+          "x": 0,
+          "y": 124,
+          "w": 320,
+          "h": 74,
+          "cols": 12,
+          "rows": 4,
+          "vanish": 0.5,
+          "stroke": "#10151c",
+          "lw": 1
+        },
+        {
+          "type": "rect",
+          "x": 96,
+          "y": 22,
+          "w": 128,
+          "h": 52,
+          "fill": "#03050b",
+          "fill2": "#0a1330",
+          "stroke": "#55657a",
+          "lw": 2,
+          "name": "Viewport"
+        },
+        {
+          "type": "particles",
+          "x": 98,
+          "y": 24,
+          "w": 124,
+          "h": 48,
+          "kind": "twinkle",
+          "count": 14,
+          "color": "#ffffff",
+          "speed": 0.6,
+          "size": 1,
+          "name": "Stars"
+        },
+        {
+          "type": "ellipse",
+          "x": 120,
+          "y": 52,
+          "w": 80,
+          "h": 28,
+          "fill": "#c9955a",
+          "fill2": "#7a4b2a",
+          "texture": "stripes",
+          "texColor": "#5a3a20",
+          "texAlpha": 0.22,
+          "name": "Gas giant"
+        },
+        {
+          "type": "ellipse",
+          "x": 128,
+          "y": 63.76,
+          "w": 64,
+          "h": 2.8000000000000003,
+          "fill": "#e8c48f",
+          "alpha": 0.35
+        },
+        {
+          "type": "ellipse",
+          "x": 132,
+          "y": 70.48,
+          "w": 56,
+          "h": 2.24,
+          "fill": "#8c5a33",
+          "alpha": 0.4
+        },
+        {
+          "type": "rect",
+          "x": 96,
+          "y": 22,
+          "w": 128,
+          "h": 2,
+          "fill": "#8fa3b8"
+        },
+        {
+          "type": "rect",
+          "x": 12,
+          "y": 40,
+          "w": 40,
+          "h": 86,
+          "fill": "#4f6175",
+          "fill2": "#3a4a5c",
+          "stroke": "#26303c",
+          "lw": 1,
+          "name": "Suit locker"
+        },
+        {
+          "type": "rect",
+          "x": 14,
+          "y": 42,
+          "w": 36,
+          "h": 82,
+          "fill": "#2b3644",
+          "name": "Locker interior"
+        },
+        {
+          "type": "rect",
+          "x": 62,
+          "y": 70,
+          "w": 4,
+          "h": 16,
+          "fill": "#8a7a50"
+        },
+        {
+          "type": "rect",
+          "x": 160,
+          "y": 80,
+          "w": 26,
+          "h": 24,
+          "fill": "#1b2430",
+          "stroke": "#55657a",
+          "lw": 1,
+          "name": "Cycle panel"
+        },
+        {
+          "type": "rect",
+          "x": 164,
+          "y": 84,
+          "w": 18,
+          "h": 8,
+          "fill": "#06262c",
+          "texture": "scanlines",
+          "texColor": "#000000",
+          "texAlpha": 0.3
+        },
+        {
+          "type": "ellipse",
+          "x": 166,
+          "y": 96,
+          "w": 4,
+          "h": 4,
+          "fill": "#3ddc84"
+        },
+        {
+          "type": "ellipse",
+          "x": 174,
+          "y": 96,
+          "w": 4,
+          "h": 4,
+          "fill": "#ffb703"
+        },
+        {
+          "type": "rect",
+          "x": 252,
+          "y": 32,
+          "w": 66,
+          "h": 92,
+          "fill": "#2b3644",
+          "name": "Outer hatch frame"
+        },
+        {
+          "type": "ellipse",
+          "x": 256,
+          "y": 40,
+          "w": 58,
+          "h": 74,
+          "fill": "#3d4a5a",
+          "stroke": "#f2b705",
+          "lw": 3,
+          "name": "Outer hatch"
+        },
+        {
+          "type": "ellipse",
+          "x": 272,
+          "y": 66,
+          "w": 26,
+          "h": 26,
+          "stroke": "#c3cbd5",
+          "lw": 2,
+          "name": "Wheel"
+        },
+        {
+          "type": "line",
+          "points": [
+            [
+              285,
+              66
+            ],
+            [
+              285,
+              92
+            ]
+          ],
+          "stroke": "#c3cbd5",
+          "lw": 2
+        },
+        {
+          "type": "line",
+          "points": [
+            [
+              272,
+              79
+            ],
+            [
+              298,
+              79
+            ]
+          ],
+          "stroke": "#c3cbd5",
+          "lw": 2
+        },
+        {
+          "type": "text",
+          "x": 285,
+          "y": 116,
+          "text": "OUTER",
+          "size": 4,
+          "fill": "#f2b705",
+          "align": "center",
+          "font": "pixel"
+        },
+        {
+          "type": "rect",
+          "x": 252,
+          "y": 124,
+          "w": 66,
+          "h": 4,
+          "fill": "#f2b705",
+          "texture": "stripes",
+          "texColor": "#1b1b1b",
+          "texAlpha": 0.9,
+          "name": "Hazard band"
+        },
+        {
+          "type": "shadow",
+          "x": 14,
+          "y": 124,
+          "w": 40,
+          "h": 6,
+          "color": "#000000",
+          "intensity": 0.4
+        }
+      ],
+      "lighting": {
+        "ambient": "#7f8fa8",
+        "strength": 0.2,
+        "vignette": 0.26
+      },
+      "objects": [
+        {
+          "id": "viewport",
+          "name": "Viewport",
+          "kind": "prop",
+          "x": 96,
+          "y": 22,
+          "w": 128,
+          "h": 52,
+          "aliases": [
+            "window",
+            "viewport",
+            "view",
+            "hull",
+            "stars"
+          ],
+          "layer": "back",
+          "approach": false,
+          "description": "The viewport. Stars, the planet, and a faint cloud of ice drifting out of Sector Four.",
+          "art": [],
+          "interactions": [
+            {
+              "verb": "look",
+              "actions": [
+                {
+                  "type": "say",
+                  "text": "Through the viewport: the hull, the planet, and a faint cloud of ice drifting out of Sector Four. Nothing in there is breathing."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "suitLocker",
+          "name": "Suit Locker",
+          "kind": "prop",
+          "x": 12,
+          "y": 40,
+          "w": 40,
+          "h": 86,
+          "aliases": [
+            "locker",
+            "suit locker",
+            "suit",
+            "eva"
+          ],
+          "layer": "back",
+          "description": "A locker with an EVA suit inside. Pressure seals: green.",
+          "art": [
+            {
+              "type": "rect",
+              "x": 10,
+              "y": 12,
+              "w": 18,
+              "h": 60,
+              "fill": "#e9e4d0",
+              "fill2": "#b8b29e",
+              "stroke": "#6b6353",
+              "lw": 1,
+              "name": "Suit"
+            },
+            {
+              "type": "rect",
+              "x": 7,
+              "y": 8,
+              "w": 24,
+              "h": 10,
+              "fill": "#c3cbd5"
+            },
+            {
+              "type": "ellipse",
+              "x": 8,
+              "y": 6,
+              "w": 22,
+              "h": 8,
+              "fill": "#e9e4d0"
+            },
+            {
+              "type": "rect",
+              "x": 14,
+              "y": 50,
+              "w": 6,
+              "h": 4,
+              "fill": "#2ec4b6"
+            }
+          ],
+          "interactions": [
+            {
+              "verb": "take",
+              "actions": [
+                {
+                  "type": "giveItem",
+                  "item": "suit"
+                },
+                {
+                  "type": "hide",
+                  "object": "suitLocker"
+                },
+                {
+                  "type": "show",
+                  "object": "suitLockerEmpty"
+                },
+                {
+                  "type": "score",
+                  "points": 10,
+                  "key": "suit"
+                },
+                {
+                  "type": "say",
+                  "text": "You step into the suit and seal the collar. The HUD flickers green: pressure, oxygen, and a very cold feeling in your stomach."
+                }
+              ]
+            },
+            {
+              "verb": "use",
+              "actions": [
+                {
+                  "type": "say",
+                  "text": "You are not going to hug a suit. Take it."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "suitLockerEmpty",
+          "name": "Empty Locker",
+          "kind": "prop",
+          "x": 12,
+          "y": 40,
+          "w": 40,
+          "h": 86,
+          "aliases": [
+            "locker",
+            "suit locker"
+          ],
+          "layer": "back",
+          "hidden": true,
+          "description": "The suit locker. Empty now, because you are the one wearing the suit.",
+          "art": [],
+          "interactions": []
+        },
+        {
+          "id": "tether",
+          "name": "Safety Tether",
+          "kind": "prop",
+          "x": 56,
+          "y": 66,
+          "w": 20,
+          "h": 30,
+          "aliases": [
+            "tether",
+            "line",
+            "rope",
+            "clip",
+            "coil"
+          ],
+          "layer": "back",
+          "description": "A coil of orange safety line on a hook.",
+          "art": [
+            {
+              "type": "rect",
+              "x": 2,
+              "y": 20,
+              "w": 12,
+              "h": 8,
+              "fill": "#ff8c00",
+              "name": "Tether coil"
+            }
+          ],
+          "interactions": [
+            {
+              "verb": "take",
+              "actions": [
+                {
+                  "type": "giveItem",
+                  "item": "tether"
+                },
+                {
+                  "type": "hide",
+                  "object": "tether"
+                },
+                {
+                  "type": "score",
+                  "points": 5,
+                  "key": "tether"
+                },
+                {
+                  "type": "say",
+                  "text": "You clip the tether to your belt and check the clip twice. It still has never failed."
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "panel",
+          "name": "Cycle Panel",
+          "kind": "prop",
+          "x": 160,
+          "y": 80,
+          "w": 26,
+          "h": 24,
+          "aliases": [
+            "panel",
+            "control",
+            "cycle",
+            "button",
+            "screen"
+          ],
+          "layer": "back",
+          "description": "The cycle panel. OUTER HATCH: VACUUM BEYOND. SUIT AND TETHER REQUIRED.",
+          "art": [],
+          "interactions": [
+            {
+              "verb": "use",
+              "actions": [
+                {
+                  "type": "say",
+                  "text": "You press CYCLE. The hatch hisses and reminds you, in a calm little voice, that you need a suit and a tether first."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "exits": [
+        {
+          "id": "toCorridor",
+          "name": "Corridor",
+          "x": 0,
+          "y": 66,
+          "w": 34,
+          "h": 56,
+          "to": "corridor",
+          "spawn": {
+            "x": 285,
+            "y": 132,
+            "facing": "up"
+          },
+          "walkTo": {
+            "x": 28,
+            "y": 132
+          },
+          "arrow": "left",
+          "description": "Back to the spine corridor."
+        },
+        {
+          "id": "toHull",
+          "name": "Outer Hatch",
+          "x": 252,
+          "y": 36,
+          "w": 62,
+          "h": 86,
+          "to": "hull",
+          "spawn": {
+            "x": 80,
+            "y": 172,
+            "facing": "right"
+          },
+          "walkTo": {
+            "x": 232,
+            "y": 132
+          },
+          "arrow": "right",
+          "description": "The outer hatch. Beyond it: vacuum.",
+          "if": [
+            {
+              "type": "has",
+              "item": "suit",
+              "value": true
+            }
+          ],
+          "blocked": [
+            {
+              "type": "if",
+              "if": [
+                {
+                  "type": "has",
+                  "item": "tether",
+                  "value": false
+                }
+              ],
+              "then": [
+                {
+                  "type": "say",
+                  "text": "You open the hatch and the air leaves like a sigh."
+                },
+                {
+                  "type": "gameOver",
+                  "title": "Vacuum",
+                  "text": "You open the outer hatch in a suit you have not even sealed, into a spoke with no air left in it. Suit first, always. Then the tether."
+                }
+              ],
+              "else": [
+                {
+                  "type": "say",
+                  "text": "You need a suit before you open that hatch. Out there, the air is somewhere else."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "onFirstEnter": [],
+      "onEnter": [],
+      "walkArea": {
+        "polygon": [
+          [
+            2,
+            128
+          ],
+          [
+            318,
+            128
+          ],
+          [
+            318,
+            196
+          ],
+          [
+            2,
+            196
+          ]
+        ],
+        "blockers": []
+      },
+      "scale": {
+        "farY": 126,
+        "far": 0.78,
+        "nearY": 196,
+        "near": 1
+      },
+      "spawn": {
+        "x": 40,
+        "y": 170,
+        "facing": "right"
+      }
+    },
+    "hull": {
+      "name": "Outside the Hull",
+      "description": "Outside the ring. The gas giant fills the sky, and the hull runs away in both directions. A hole the size of a bin lid is venting frost.",
+      "bgColor": "#03050b",
+      "background": [
+        {
+          "name": "Space",
+          "type": "rect",
+          "x": 0,
+          "y": 0,
+          "w": 320,
+          "h": 200,
+          "fill": "#03050b",
+          "fill2": "#0a1330"
+        },
+        {
+          "type": "particles",
+          "x": 0,
+          "y": 0,
+          "w": 320,
+          "h": 120,
+          "kind": "twinkle",
+          "count": 60,
+          "color": "#ffffff",
+          "speed": 0.6,
+          "size": 1,
+          "name": "Stars"
+        },
+        {
+          "type": "ellipse",
+          "x": 30,
+          "y": 20,
+          "w": 2,
+          "h": 2,
+          "fill": "#ffffff",
+          "blink": 1610
+        },
+        {
+          "type": "ellipse",
+          "x": 96,
+          "y": 44,
+          "w": 2,
+          "h": 2,
+          "fill": "#ffffff",
+          "blink": 2072
+        },
+        {
+          "type": "ellipse",
+          "x": 182,
+          "y": 12,
+          "w": 2,
+          "h": 2,
+          "fill": "#ffffff",
+          "blink": 2674
+        },
+        {
+          "type": "ellipse",
+          "x": 260,
+          "y": 58,
+          "w": 2,
+          "h": 2,
+          "fill": "#ffffff",
+          "blink": 3220
+        },
+        {
+          "type": "ellipse",
+          "x": 150,
+          "y": -90,
+          "w": 260,
+          "h": 170,
+          "fill": "#c9955a",
+          "fill2": "#7a4b2a",
+          "texture": "stripes",
+          "texColor": "#5a3a20",
+          "texAlpha": 0.22,
+          "name": "Gas giant"
+        },
+        {
+          "type": "ellipse",
+          "x": 170,
+          "y": -50,
+          "w": 240,
+          "h": 20,
+          "fill": "#e8c48f",
+          "alpha": 0.3
+        },
+        {
+          "type": "ellipse",
+          "x": 160,
+          "y": -10,
+          "w": 250,
+          "h": 14,
+          "fill": "#8c5a33",
+          "alpha": 0.35
+        },
+        {
+          "type": "light",
+          "x": 230,
+          "y": -20,
+          "w": 120,
+          "h": 70,
+          "color": "#ffd6a0",
+          "intensity": 0.3,
+          "blend": "screen",
+          "name": "Planet rim light"
+        },
+        {
+          "type": "beam",
+          "points": [
+            [
+              260,
+              0
+            ],
+            [
+              320,
+              0
+            ],
+            [
+              320,
+              60
+            ],
+            [
+              250,
+              110
+            ]
+          ],
+          "color": "#ffd6a0",
+          "intensity": 0.12,
+          "blend": "screen",
+          "fade": "down",
+          "name": "Sunlight"
+        },
+        {
+          "type": "rect",
+          "x": 70,
+          "y": 96,
+          "w": 6,
+          "h": 20,
+          "fill": "#2b3644",
+          "name": "Rib"
+        },
+        {
+          "type": "rect",
+          "x": 130,
+          "y": 96,
+          "w": 6,
+          "h": 20,
+          "fill": "#2b3644",
+          "name": "Rib"
+        },
+        {
+          "type": "rect",
+          "x": 190,
+          "y": 96,
+          "w": 6,
+          "h": 20,
+          "fill": "#2b3644",
+          "name": "Rib"
+        },
+        {
+          "type": "rect",
+          "x": 250,
+          "y": 96,
+          "w": 6,
+          "h": 20,
+          "fill": "#2b3644",
+          "name": "Rib"
+        },
+        {
+          "type": "poly",
+          "points": [
+            [
+              0,
+              130
+            ],
+            [
+              320,
+              112
+            ],
+            [
+              320,
+              200
+            ],
+            [
+              0,
+              200
+            ]
+          ],
+          "fill": "#4b5866",
+          "fill2": "#2a3440",
+          "texture": "metal",
+          "texAlpha": 0.25,
+          "stroke": "#1a2028",
+          "lw": 1,
+          "name": "Hull"
+        },
+        {
+          "type": "line",
+          "points": [
+            [
+              0,
+              150
+            ],
+            [
+              320,
+              136
+            ]
+          ],
+          "stroke": "#26303c",
+          "lw": 1
+        },
+        {
+          "type": "line",
+          "points": [
+            [
+              60,
+              130
+            ],
+            [
+              80,
+              200
+            ]
+          ],
+          "stroke": "#26303c",
+          "lw": 1
+        },
+        {
+          "type": "line",
+          "points": [
+            [
+              180,
+              120
+            ],
+            [
+              196,
+              200
+            ]
+          ],
+          "stroke": "#26303c",
+          "lw": 1
+        },
+        {
+          "type": "ellipse",
+          "x": 14,
+          "y": 140,
+          "w": 3,
+          "h": 3,
+          "fill": "#8fa3b8"
+        },
+        {
+          "type": "ellipse",
+          "x": 36,
+          "y": 150,
+          "w": 3,
+          "h": 3,
+          "fill": "#8fa3b8"
+        },
+        {
+          "type": "ellipse",
+          "x": 120,
+          "y": 148,
+          "w": 3,
+          "h": 3,
+          "fill": "#8fa3b8"
+        },
+        {
+          "type": "ellipse",
+          "x": 160,
+          "y": 140,
+          "w": 3,
+          "h": 3,
+          "fill": "#8fa3b8"
+        },
+        {
+          "type": "ellipse",
+          "x": 300,
+          "y": 128,
+          "w": 3,
+          "h": 3,
+          "fill": "#8fa3b8"
+        },
+        {
+          "type": "ellipse",
+          "x": 280,
+          "y": 150,
+          "w": 3,
+          "h": 3,
+          "fill": "#8fa3b8"
+        },
+        {
+          "type": "rect",
+          "x": 0,
+          "y": 60,
+          "w": 52,
+          "h": 140,
+          "fill": "#34404f",
+          "fill2": "#26303c",
+          "texture": "panel",
+          "texAlpha": 0.2,
+          "name": "Station wall"
+        },
+        {
+          "type": "ellipse",
+          "x": 12,
+          "y": 92,
+          "w": 30,
+          "h": 30,
+          "fill": "#3d4a5a",
+          "stroke": "#f2b705",
+          "lw": 2,
+          "name": "Airlock hatch"
+        },
+        {
+          "type": "shadow",
+          "x": 60,
+          "y": 170,
+          "w": 200,
+          "h": 10,
+          "color": "#000000",
+          "intensity": 0.5
+        },
+        {
+          "type": "poly",
+          "points": [
+            [
+              200,
+              118
+            ],
+            [
+              226,
+              110
+            ],
+            [
+              244,
+              120
+            ],
+            [
+              236,
+              136
+            ],
+            [
+              254,
+              148
+            ],
+            [
+              226,
+              152
+            ],
+            [
+              208,
+              144
+            ],
+            [
+              198,
+              130
+            ]
+          ],
+          "fill": "#050608",
+          "name": "Breach"
+        },
+        {
+          "type": "line",
+          "points": [
+            [
+              200,
+              118
+            ],
+            [
+              226,
+              110
+            ],
+            [
+              244,
+              120
+            ]
+          ],
+          "stroke": "#8fa3b8",
+          "lw": 1,
+          "alpha": 0.5
+        }
+      ],
+      "lighting": {
+        "ambient": "#1a2a55",
+        "strength": 0.4,
+        "vignette": 0.42
+      },
+      "objects": [
+        {
+          "id": "breach",
+          "name": "Hull Breach",
+          "kind": "prop",
+          "x": 196,
+          "y": 108,
+          "w": 60,
+          "h": 46,
+          "aliases": [
+            "hole",
+            "breach",
+            "breach hole",
+            "crack",
+            "gap",
+            "damage",
+            "hull"
+          ],
+          "layer": "back",
+          "walkTo": {
+            "x": 222,
+            "y": 170,
+            "facing": "up"
+          },
+          "description": "A hole in the hull the size of a bin lid. Frost is spraying out of the edges and catching the light like glitter.",
+          "art": [
+            {
+              "type": "particles",
+              "x": 200,
+              "y": 104,
+              "w": 60,
+              "h": 44,
+              "kind": "mist",
+              "count": 16,
+              "color": "#e6f2ff",
+              "speed": 1.4,
+              "size": 1,
+              "name": "Venting frost"
+            },
+            {
+              "type": "particles",
+              "x": 210,
+              "y": 116,
+              "w": 36,
+              "h": 22,
+              "kind": "sparks",
+              "count": 6,
+              "color": "#bfe2ff",
+              "speed": 0.5,
+              "size": 1,
+              "name": "Ice glints"
+            },
+            {
+              "type": "light",
+              "x": 192,
+              "y": 100,
+              "w": 70,
+              "h": 54,
+              "color": "#bfe2ff",
+              "intensity": 0.2,
+              "blend": "screen",
+              "name": "Vent glow"
+            }
+          ],
+          "interactions": [
+            {
+              "verb": "look",
+              "actions": [
+                {
+                  "type": "say",
+                  "text": "A hole the size of a bin lid. Air is leaving through it in a glittering plume. Your suit is the only thing between you and that plume."
+                }
+              ]
+            },
+            {
+              "verb": "take",
+              "actions": [
+                {
+                  "type": "say",
+                  "text": "The hull is not something you take."
+                }
+              ]
+            },
+            {
+              "verb": "use",
+              "actions": [
+                {
+                  "type": "say",
+                  "text": "Your hands won't fix this. A plate might."
+                }
+              ]
+            },
+            {
+              "verb": "use",
+              "item": "patch",
+              "actions": [
+                {
+                  "type": "if",
+                  "if": [
+                    {
+                      "type": "var",
+                      "key": "patchSealed",
+                      "op": "==",
+                      "value": true
+                    }
+                  ],
+                  "then": [
+                    {
+                      "type": "setVar",
+                      "key": "sealed",
+                      "value": true
+                    },
+                    {
+                      "type": "setVar",
+                      "key": "sectorStatus",
+                      "value": "HOLDING"
+                    },
+                    {
+                      "type": "removeItem",
+                      "item": "patch"
+                    },
+                    {
+                      "type": "hide",
+                      "object": "breach"
+                    },
+                    {
+                      "type": "show",
+                      "object": "sealedPatch"
+                    },
+                    {
+                      "type": "score",
+                      "points": 20,
+                      "key": "sealBreach"
+                    },
+                    {
+                      "type": "sound",
+                      "sound": "success"
+                    },
+                    {
+                      "type": "say",
+                      "text": "The plate seats against the hull and the sealant blooms, locking into place. The hiss drops away to nothing. Silence, the good kind."
+                    },
+                    {
+                      "type": "dialogue",
+                      "dialogue": "irisRadio"
+                    }
+                  ],
+                  "else": [
+                    {
+                      "type": "say",
+                      "text": "The plate is loose. The sealant still has to go on the back of it."
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "sealedPatch",
+          "name": "Sealed Patch",
+          "kind": "prop",
+          "x": 196,
+          "y": 108,
+          "w": 60,
+          "h": 46,
+          "aliases": [
+            "patch",
+            "plate",
+            "hull",
+            "sealed"
+          ],
+          "layer": "back",
+          "hidden": true,
+          "description": "The patch plate, sealed in place. It looks like it was always meant to be there.",
+          "art": [
+            {
+              "type": "rect",
+              "x": 198,
+              "y": 116,
+              "w": 56,
+              "h": 30,
+              "fill": "#7a8694",
+              "fill2": "#55606c",
+              "stroke": "#2a3038",
+              "lw": 1,
+              "name": "Plate"
+            },
+            {
+              "type": "ellipse",
+              "x": 202,
+              "y": 120,
+              "w": 4,
+              "h": 4,
+              "fill": "#2a3038"
+            },
+            {
+              "type": "ellipse",
+              "x": 250,
+              "y": 120,
+              "w": 4,
+              "h": 4,
+              "fill": "#2a3038"
+            },
+            {
+              "type": "ellipse",
+              "x": 202,
+              "y": 140,
+              "w": 4,
+              "h": 4,
+              "fill": "#2a3038"
+            },
+            {
+              "type": "ellipse",
+              "x": 250,
+              "y": 140,
+              "w": 4,
+              "h": 4,
+              "fill": "#2a3038"
+            },
+            {
+              "type": "rect",
+              "x": 218,
+              "y": 126,
+              "w": 24,
+              "h": 8,
+              "fill": "#ff8c00",
+              "alpha": 0.6,
+              "name": "Sealant seam"
+            }
+          ],
+          "interactions": []
+        },
+        {
+          "id": "handrail",
+          "name": "Safety Rail",
+          "kind": "prop",
+          "x": 28,
+          "y": 170,
+          "w": 100,
+          "h": 8,
+          "aliases": [
+            "rail",
+            "handrail",
+            "handhold",
+            "railing"
+          ],
+          "layer": "front",
+          "description": "A safety rail, bolted to the hull. You are not clipped to it. Yet.",
+          "art": [
+            {
+              "type": "rect",
+              "x": 0,
+              "y": 0,
+              "w": 100,
+              "h": 4,
+              "fill": "#c3cbd5"
+            },
+            {
+              "type": "rect",
+              "x": 4,
+              "y": 4,
+              "w": 2,
+              "h": 4,
+              "fill": "#8fa3b8"
+            },
+            {
+              "type": "rect",
+              "x": 94,
+              "y": 4,
+              "w": 2,
+              "h": 4,
+              "fill": "#8fa3b8"
+            }
+          ],
+          "interactions": [
+            {
+              "verb": "take",
+              "actions": [
+                {
+                  "type": "say",
+                  "text": "Bolted down, and you would rather keep your hands for the spanner."
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "exits": [
+        {
+          "id": "toAirlock",
+          "name": "Airlock",
+          "x": 0,
+          "y": 60,
+          "w": 52,
+          "h": 140,
+          "to": "airlock",
+          "spawn": {
+            "x": 230,
+            "y": 132,
+            "facing": "left"
+          },
+          "walkTo": {
+            "x": 60,
+            "y": 168
+          },
+          "arrow": "left",
+          "description": "The station wall, with the airlock hatch behind it."
+        }
+      ],
+      "onFirstEnter": [],
+      "onEnter": [
+        {
+          "type": "if",
+          "if": [
+            {
+              "type": "has",
+              "item": "tether",
+              "value": false
+            }
+          ],
+          "then": [
+            {
+              "type": "gameOver",
+              "title": "Adrift",
+              "text": "The frost underfoot is slicker than it looks. Your boots slide, the rail is out of reach, and the ring turns away beneath you. Nobody clipped you on. Clip the tether to the rail before you go outside."
+            }
+          ],
+          "else": []
+        }
+      ],
+      "walkArea": {
+        "polygon": [
+          [
+            56,
+            150
+          ],
+          [
+            318,
+            150
+          ],
+          [
+            318,
+            196
+          ],
+          [
+            56,
+            196
+          ]
+        ],
+        "blockers": []
+      },
+      "scale": {
+        "farY": 150,
+        "far": 0.82,
+        "nearY": 196,
+        "near": 1
+      },
+      "spawn": {
+        "x": 90,
+        "y": 178,
+        "facing": "right"
+      }
+    }
+  }
+}

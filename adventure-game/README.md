@@ -4,7 +4,8 @@ A web-based point-and-click adventure game engine and **Game Designer**, in the 
 Sierra adventures (verb bar, text parser, score, deaths, save slots). It is built on Express and
 vanilla ES modules, with no frontend build step.
 
-It comes with a sample game, **Five Nines: An On-Call Adventure**. It's 4:59 PM on Friday, checkout is
+It comes with a sample game, **Five Nines: An On-Call Adventure**.
+It also includes **Breach at Vesper Ring**, a space station adventure: a hull breach in Sector Four, a flight controller named Iris, and a chance to win her over by fixing the hole. Generate it with `npm run seed:vesper -- --force`. It's 4:59 PM on Friday, checkout is
 down, the VP demos at six, and you're the junior DevOps engineer holding the pager.
 
 ```bash
